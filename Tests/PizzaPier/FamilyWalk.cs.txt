@@ -1,0 +1,300 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.Collections;
+using System.Linq;
+using DotyArcade.Games.PizzaPier;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using static UnityEngine.InputSystem.LowLevel.GamepadButton;
+using ScreenName = DotyArcade.Shell.Page;
+using PierPage = DotyArcade.Games.PizzaPier.Page;
+
+namespace DotyArcade.Runtime
+{
+    public sealed partial class ArcadeBootstrap
+    {
+        IEnumerator PierCandidate(string id, Gamepad device)
+        {
+            for (int i=0; i<hub.CandidateCount && hub.Candidate(hub.Focus).Id!=id; ++i)
+                yield return PairTap(device,DpadRight);
+            Require(hub.Candidate(hub.Focus).Id==id,"Wrong handoff candidate.");
+        }
+
+        IEnumerator PierFamily(int index)
+        {
+            // Change only this disposable test player's reminder and advance virtual activity time.
+            var player=hub.Player.Id;
+            yield return FocusModule(index);
+            yield return Tap(North,DpadUp,South); At(ScreenName.GrownUps);
+            yield return HoldBoth(); At(ScreenName.Diagnostics);
+            yield return Tap(West); At(ScreenName.Times);
+            for(int i=0;i<hub.Profiles.Count && hub.Profiles[hub.Focus].Id!=player;i++) yield return Tap(DpadDown);
+            Require(hub.Profiles[hub.Focus].Id==player,"Could not find the test player's reminders.");
+            int selected=hub.Focus;
+            yield return Tap(South,DpadRight); At(ScreenName.Rules);
+            Require(hub.DraftMinutes==5 && hub.DraftBedtime==-1,"Unexpected starting rules.");
+            yield return Tap(DpadDown,DpadDown,South); At(ScreenName.Times);
+            Require(hub.SessionMinutes(selected)==5 && hub.SessionMinutes((selected+1)%4)==0,"Reminder applied to wrong player.");
+            yield return Tap(East,East,East); At(ScreenName.Library);
+            yield return OpenPier(index);
+            var game=Pier;
+            yield return RunOrder(); yield return RunOrder();
+            yield return OrderPlan(PizzaPierGame.Plans.Length);
+            yield return Tap(South);
+            hub.Step(300f,default); At(ScreenName.Break);
+            var clock=hub.ActiveSeconds;
+            var race=game.S.ChallengeLeft;
+            var frozen=game.CaptureCheckpoint();
+            Require(game.Paused && race>0 && hub.BreakRequired,"Expected timer to interrupt live lunch rush.");
+            yield return Shot("01-family-break");
+            yield return Tap(East,StartButton); yield return Frames(6); At(ScreenName.Break);
+            Require(clock==hub.ActiveSeconds && game.S.ChallengeLeft==race &&
+                game.CaptureCheckpoint().SequenceEqual(frozen),"Parent reminder changed a race or play time.");
+            yield return HoldBoth(); At(ScreenName.Pause);
+            yield return Tap(South); At(ScreenName.Playing);
+            Require(!game.Paused && game.S.ChallengeLeft<race,"Race did not resume.");
+            yield return PierExit(index);
+            var saved=hub.Slot(index).Current;
+            Require(PierSave.Read(saved.Payload).Challenge==Rush.Lunch,"Race was lost on return.");
+            yield return Tap(West); At(ScreenName.Passport);
+            Require(hub.Earned("first-slice")!=null && hub.Record(index).Seconds>=300 &&
+                hub.Record(index).Sessions==1,"Missing play history.");
+            yield return Tap(West,DpadDown,DpadDown); yield return Shot("02-favorite");
+            yield return Tap(South); At(ScreenName.Activity); yield return Shot("03-activity");
+            Require(hub.PassportRecord.Favorite && hub.ActivityIndex(0)==index,"Favorite not pinned.");
+            yield return Tap(North); At(ScreenName.Discoveries); yield return Shot("04-guests");
+            yield return Tap(East,East,East); At(ScreenName.Library);
+            Require(hub.Slot(index).Current.Digest==saved.Digest,"Activity changed the campaign.");
+            yield return OpenPier(index);
+            Require(Pier.S.Challenge==Rush.Lunch && Pier.S.ChallengeLeft>0,"Saved race did not resume.");
+            yield return Shot("05-race-resumed");
+            results.AppendLine("PASS Simulated play reminder, frozen race and activity clock, goal resume and favorite.");
+        }
+
+        IEnumerator TandemOrders(Gamepad second,int trips)
+        {
+            var game=Pier;
+            for(int turn=0;turn<trips;turn++)
+            {
+                InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(South));
+                InputSystem.QueueStateEvent(second,new GamepadState().WithButton(South));
+                yield return null;
+                InputSystem.QueueStateEvent(pad,new GamepadState());
+                InputSystem.QueueStateEvent(second,new GamepadState());
+                yield return Frames(4);
+                float deadline=Time.realtimeSinceStartup+22;
+                while(game.S.Lead.RunTo!=Stop.None || game.S.Mate.RunTo!=Stop.None)
+                {
+                    Require(Time.realtimeSinceStartup<deadline,"A pair route did not finish.");
+                    yield return null;
+                }
+            }
+        }
+
+        IEnumerator CarnivalGuests(int index)
+        {
+            // Reopen a fully earned solo kitchen with a new helper at the busiest point.
+            int orders=Pier.S.Served;
+            yield return PierExit(index);
+            yield return Tap(West); At(ScreenName.Passport);
+            Require(hub.Earned("full-pier")!=null && hub.Earned("grand-tour")!=null &&
+                    hub.Earned("carnival")!=null && hub.Record(index).Discoveries.Count>=6,
+                    "Missing earned boardwalk awards or finds.");
+            for(int i=0;i<18;i++) yield return Tap(DpadDown);
+            yield return Shot("22-finished-passport");
+            yield return Tap(East); At(ScreenName.Library);
+            yield return NightShift(index,orders);
+        }
+
+        IEnumerator NightShift(int index, int orders)
+        {
+            yield return Tap(South,North); At(ScreenName.Join);
+            // InputRouter only accepts controllers seen at rest in a previous lobby frame.
+            var second=InputSystem.AddDevice<Gamepad>();
+            yield return Frames(5);
+            yield return PairTap(second,South); At(ScreenName.Join);
+            Require(hub.SecondJoined && hub.SecondControllerId==second.deviceId,"Late helper did not join.");
+            yield return PairTap(second,South);
+            yield return Settle();
+            var game=Pier;
+            Require(game.Paired && game.S.Rank.Sum()==48 && game.S.Served==orders &&
+                    game.S.Boardwalk && game.S.Mate.Hand==0,"Team could not join the completed carnival.");
+            Highlight("night",7);
+            yield return TandemOrders(second,9);
+            Require(game.S.Served>orders,"No late game deliveries.");
+            yield return Shot("23-night-shift");
+            yield return PairTap(second,East); At(ScreenName.Pause);
+            var held=game.CaptureCheckpoint();
+            yield return Tap(DpadDown,South); At(ScreenName.Settings);
+            yield return Tap(DpadDown,South,DpadDown,South);
+            Require(game.Reduced && !hub.Settings.Music && held.SequenceEqual(game.CaptureCheckpoint()),
+                    "Music or reduced motion setting failed or unpaused the game.");
+            yield return Shot("24-settings");
+            yield return Tap(East,East); At(ScreenName.Playing);
+            yield return Frames(10);
+            var score=((PizzaPierView)view).Score;
+            var source=FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Single(x=>x.clip==score);
+            Require(!source.isPlaying && game.Reduced,"Music did not mute.");
+            yield return TandemOrders(second,3);
+            yield return Shot("25-reduced-motion");
+            yield return PierExit(index);
+            InputSystem.RemoveDevice(second);
+            yield return OpenPier(index);
+            Require(!Pier.Paired && Pier.Reduced && Pier.S.Boardwalk && Pier.S.Served>orders &&
+                    Pier.S.Rank.Sum()==48 && !hub.Settings.Music,"Final solo resume failed.");
+            results.AppendLine("PASS Completed pier from solo to pair and back with live music and reduced motion settings.");
+        }
+
+        IEnumerator PierControllers(int index)
+        {
+            // Give the future helper a distinct saved kitchen using Save & Switch.
+            var owner=hub.Player.Id;
+            var other=hub.Profiles.First(p=>p.Id!=owner);
+            var second=InputSystem.AddDevice<Gamepad>();
+            var firstGame=Pier;
+            yield return RunOrder();
+            yield return Tap(East,North); At(ScreenName.Handoff);
+            var snapshot=firstGame.CaptureCheckpoint();
+            yield return Shot("01-switch");
+            yield return Tap(East); At(ScreenName.Pause);
+            Require(firstGame.Paused && firstGame.CaptureCheckpoint().SequenceEqual(snapshot) &&
+                hub.Player.Id==owner,"Cancelled handoff changed the game.");
+            yield return Tap(North);
+            yield return PierCandidate(other.Id,pad);
+            yield return Tap(South); yield return Settle();
+            Require(firstGame.S==null && hub.Player.Id==other.Id && !hub.HasSave && Pier.S.Lead.Hand==0,
+                "Unexpected first switch state.");
+            yield return RunOrder(); yield return RunOrder();
+            yield return OrderPlan((int)Plan.Tray);
+            var otherGame=Pier;
+            yield return Tap(StartButton,North); At(ScreenName.Handoff);
+            var helperSave=otherGame.CaptureCheckpoint();
+            yield return PierCandidate(owner,pad);
+            yield return Tap(South); yield return Settle();
+            Require(otherGame.S==null && Pier.S.Lead.Hand==2 && Pier.S.Served==0 && Pier.S.Capacity==2 &&
+                hub.Player.Id==owner && hub.HasSave,"Owner did not resume with original tray.");
+            yield return PierExit(index);
+            var soloHash=hub.Slot(index).Current.Digest;
+            results.AppendLine("PASS Cancel and both directions of Save and Switch.");
+            yield return Tap(South); At(ScreenName.Details); yield return Shot("02-details");
+            yield return Tap(West); At(ScreenName.Guide); yield return Shot("03-guide");
+            yield return Tap(East,North); At(ScreenName.Join);
+            yield return Tap(South); At(ScreenName.Join);
+            Require(!hub.SecondJoined,"First controller claimed the second seat.");
+            yield return PairTap(second,South); Require(hub.SecondJoined,"Could not join.");
+            yield return Tap(East); At(ScreenName.Details);
+            Require(!hub.SecondJoined && !hub.Paired && hub.Slot(index).Current.Digest==soloHash,"Cancel lost a save or kept a controller.");
+            yield return Tap(North); At(ScreenName.Join);
+            yield return PairTap(second,South); yield return PierCandidate(other.Id,second);
+            yield return Shot("04-pair");
+            yield return PairTap(second,South); yield return Settle();
+            var game=Pier;
+            Require(game.Paired && hub.Paired && hub.Player.Id==owner && hub.Partner.Id==other.Id &&
+                game.S.Lead.Hand==2 && game.S.Mate.Hand==0 && game.S.Capacity==2,
+                "Co-op failed to resume the owner's solo save.");
+            yield return Shot("05-chefs");
+
+            // Different simultaneous analog directions followed by two independent routes.
+            var left=game.S.Lead.Position; var right=game.S.Mate.Position;
+            InputSystem.QueueStateEvent(pad,new GamepadState{leftStick=Vector2.right}.WithButton(West));
+            InputSystem.QueueStateEvent(second,new GamepadState{leftStick=Vector2.up});
+            yield return Frames(8);
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            InputSystem.QueueStateEvent(second,new GamepadState()); yield return Frames(6);
+            Require(game.S.Lead.Position.X>left.X+.5f && game.S.Lead.DashWait>0 &&
+                game.S.Mate.Position.Z>right.Z+.12f && game.S.Mate.DashWait==0,"Two input frames crossed.");
+            InputSystem.QueueStateEvent(pad,new GamepadState().WithButton(South));
+            InputSystem.QueueStateEvent(second,new GamepadState().WithButton(South));
+            yield return null;
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            InputSystem.QueueStateEvent(second,new GamepadState()); yield return Frames(5);
+            Require(game.S.Lead.RunTo==Stop.Counter && game.S.Mate.RunTo==Stop.Oven,"Paired A did not choose both routes.");
+            yield return Shot("06-routes");
+            yield return PairTap(second,East); At(ScreenName.Pause);
+            var closed=game.CaptureCheckpoint();
+            var clock=hub.ActiveSeconds;
+            yield return Tap(West); At(ScreenName.Guide);
+            yield return Tap(East); At(ScreenName.Pause);
+            Require(game.Paused && clock==hub.ActiveSeconds && game.CaptureCheckpoint().SequenceEqual(closed),
+                "Pause or guide advanced a chef or clock.");
+            yield return Tap(South); At(ScreenName.Playing);
+            for (int i=0;i<460 && (game.S.Lead.RunTo!=Stop.None || game.S.Mate.RunTo!=Stop.None);i++) yield return null;
+            Require(game.S.Served==2 && game.S.Mate.Hand>0 && game.S.Lead.Hand==0,"Could not serve in tandem.");
+            Highlight("tandem",5);
+            int pizzas=game.S.Mate.Hand;
+            yield return PairTap(second,North);
+            Require(game.S.Relayed==pizzas && game.S.Lead.Hand==pizzas && game.S.Mate.Hand==0 && game.S.Page==PierPage.Deck,
+                "Second chef could not pass.");
+            yield return Shot("07-pass");
+            yield return RunOrder(); yield return PairTap(second,South);
+            yield return Frames(24);
+            Require(game.S.Relayed==0 && game.S.Served>2 && game.S.Mate.Hand>0,"Pass was lost or never delivered.");
+            yield return PairTap(second,South,West);
+            InputSystem.RemoveDevice(second);
+            yield return Frames(7); At(ScreenName.Reconnect);
+            Require(hub.NeedsSecondController && !hub.ControllerLost && game.Paused,"Partner loss did not freeze both chefs.");
+            var held=game.CaptureCheckpoint();
+            yield return Tap(South); At(ScreenName.Reconnect);
+            yield return Shot("08-helper-reconnect");
+            Require(held.SequenceEqual(game.CaptureCheckpoint()),"Owner input advanced a missing partner.");
+            second=InputSystem.AddDevice<Gamepad>(); yield return Frames(5);
+            yield return PairTap(second,South); At(ScreenName.Pause);
+            Require(hub.ControllerId==pad.deviceId && hub.SecondControllerId==second.deviceId,"Wrong helper reclaimed.");
+            yield return Tap(South); At(ScreenName.Playing);
+            InputSystem.RemoveDevice(pad);
+            yield return Frames(7); At(ScreenName.Reconnect);
+            Require(!hub.NeedsSecondController && hub.ControllerLost && game.Paused,"Owner loss changed the surviving seat.");
+            yield return PairTap(second,South); At(ScreenName.Reconnect);
+            yield return Shot("09-owner-reconnect");
+            pad=InputSystem.AddDevice<Gamepad>(); yield return Frames(5);
+            yield return Tap(South); At(ScreenName.Pause);
+            Require(hub.ControllerId==pad.deviceId && hub.SecondControllerId==second.deviceId,"Wrong owner reclaimed.");
+            yield return Tap(South); At(ScreenName.Playing);
+            for (int i=0;i<340 && game.S.Mate.RunTo!=Stop.None;i++) yield return null;
+            Require(game.S.Mate.RunTo==Stop.None && game.S.Served>3,"Partner could not deliver after reconnect.");
+            OnApplicationPause(true); yield return Frames(3); At(ScreenName.Reconnect);
+            var asleep=game.CaptureCheckpoint();
+            OnApplicationPause(false); yield return Frames(6);
+            Require(asleep.SequenceEqual(game.CaptureCheckpoint()) && asleep.SequenceEqual(hub.Slot(index).Current.Payload),
+                "Suspension did not preserve both chefs.");
+            yield return Tap(South,South); At(ScreenName.Playing);
+            yield return Shot("10-team");
+            Highlight("partners",7);
+            yield return TandemOrders(second,5);
+            yield return Shot("10b-crew");
+            var delivered=game.S.Served;
+            yield return PierExit(index);
+            Require(game.S==null && !hub.Paired && !hub.SecondJoined && hub.HasSave,"Pair leaked past exit.");
+            results.AppendLine("PASS Two analog directions, split service, relay, two controller replacements and suspend.");
+            yield return Tap(West); At(ScreenName.Passport);
+            Require(hub.Earned("perfect-pass")!=null && hub.Earned("first-slice")!=null && hub.Record(index).Discoveries.Count>0,
+                "Missing owner Passport events.");
+            yield return Shot("11-passport");
+            yield return Tap(North); At(ScreenName.Discoveries);
+            yield return Shot("12-discoveries");
+            yield return Tap(East,East); At(ScreenName.Library);
+            yield return OpenPier(index);
+            Require(!Pier.Paired && Pier.S.Served==delivered,"Shared orders could not resume in solo.");
+            yield return Shot("13-solo");
+            yield return PierExit(index);
+
+            yield return Tap(East);
+            if (hub.Screen==ScreenName.Confirm) yield return Tap(DpadRight,South);
+            At(ScreenName.Players);
+            for(int i=0;i<hub.PlayerTileCount && (hub.Focus==hub.GuestIndex || hub.Profiles[hub.Focus].Id!=other.Id);i++)
+                yield return Tap(DpadRight);
+            yield return Tap(South); At(ScreenName.Library);
+            Require(hub.Player.Id==other.Id && hub.Slot(index).Current.Payload.SequenceEqual(helperSave),
+                "The second player's previously saved game was changed.");
+            yield return Tap(West); At(ScreenName.Passport);
+            Require(hub.Earned("perfect-pass")!=null && hub.Record(index).Sessions>=2 && hub.Record(index).Seconds>0 &&
+                hub.Record(index).Awards.Count(x=>x.Id=="first-slice")==1,"Missing helper activity or duplicate sticker.");
+            yield return Shot("14-helper-passport");
+            yield return Tap(East); At(ScreenName.Library);
+            InputSystem.RemoveDevice(second);
+            results.AppendLine("PASS Seat-specific awards, activity, shared-to-solo restore and byte-identical helper campaign.");
+        }
+    }
+}
+#endif

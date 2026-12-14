@@ -58,8 +58,16 @@ namespace DotyArcade.Runtime
                     Application.persistentDataPath.Contains("Ayers Family Pizza Pier Preview") &&
                     storage.Contains("DotyTests"),"Preview desktop data is not isolated.");
             results.AppendLine("PREVIEW isolated desktop storage and disposable input / "+scenario);
-            yield return OpenPier(index);
-            if (scenario=="gallery") yield return PierGallery();
+            if (scenario=="family") yield return PierFamily(index);
+            else yield return OpenPier(index);
+            if (scenario=="coop") yield return PierControllers(index);
+            if (scenario=="gallery")
+            {
+                yield return PierGallery();
+                int orders=Pier.S.Served;
+                yield return PierExit(index);
+                yield return NightShift(index,orders);
+            }
             if (scenario=="handoff") yield return PierHandoff(index);
             if (scenario=="campaign" || scenario=="boardwalk") yield return PierCampaign(index);
             if (scenario=="boardwalk") yield return PierBoardwalk(index);
@@ -67,6 +75,53 @@ namespace DotyArcade.Runtime
             if (hub.Active!=null) yield return PierExit(index);
             results.AppendLine("PASS Pizza Pier "+scenario);
         }
+        // Optional, short in-engine clips. Sample only Pizza Pier frames and save their
+        // presentation times. No desktop, microphone, profile or shell screen recording.
+        void Highlight(string name, float seconds)
+        {
+            if (Environment.GetEnvironmentVariable("PIZZA_PIER_CLIPS")=="1") StartCoroutine(CapturePier(name,seconds));
+        }
+
+        IEnumerator CapturePier(string name, float seconds)
+        {
+            var source=Pier;
+            string folder=System.IO.Path.Combine(output,"clips",name);
+            System.IO.Directory.CreateDirectory(folder);
+            var log=new System.Text.StringBuilder();
+            double start=Time.realtimeSinceStartupAsDouble, next=start;
+            int count=0;
+            void Stamp(string item)
+            {
+                double offset=Time.realtimeSinceStartupAsDouble-start;
+                log.AppendLine(offset.ToString("F6",System.Globalization.CultureInfo.InvariantCulture)+" "+item);
+            }
+            void Sound(PierEvent cue) => Stamp(cue.Kind.ToString());
+            source.Changed+=Sound;
+            try
+            {
+                while (Time.realtimeSinceStartupAsDouble-start<seconds)
+                {
+                    yield return new WaitForEndOfFrame();
+                    if (hub.Active!=source || hub.Screen!=ShellPage.Playing) break;
+                    double now=Time.realtimeSinceStartupAsDouble;
+                    if (now<next-.002) continue;
+                    next=Math.Max(next+1.0/30,now);
+                    string key=(count++).ToString("D5")+".jpg";
+                    Stamp(key);
+                    var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                    try { System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder,key),frame.EncodeToJPG(94)); }
+                    finally { Destroy(frame); }
+                }
+            }
+            finally
+            {
+                source.Changed-=Sound;
+                Stamp("end");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(folder,"times.txt"),log.ToString());
+                results.AppendLine("CLIP "+name+" "+count+" frames");
+            }
+        }
+
         IEnumerator RunOrder(bool dash=false)
         {
             Require(Pier.S.Page==PierPage.Deck,"Expected open deck.");
@@ -128,6 +183,7 @@ namespace DotyArcade.Runtime
         {
             var g=Pier;
             yield return Shot("01-first-order");
+            Highlight("opening",7.5f);
             yield return RunOrder();
             Require(g.S.Lead.Hand==2,"Could not pick up pizzas.");
             yield return Shot("02-carry");
@@ -157,6 +213,7 @@ namespace DotyArcade.Runtime
                     yield return Shot("08-crew");
                     yield return Tap(North,DpadRight);
                     yield return Shot("09-plans"); yield return Tap(North);
+                    Highlight("kitchen",7);
                 }
             }
             Require(g.S.Page==PierPage.Festival && g.Hud.Completed && g.S.Served>=PizzaPierGame.LightGoal &&
@@ -205,7 +262,11 @@ namespace DotyArcade.Runtime
                 results.AppendLine("BUILD "+(Plan)id+" "+g.S.Rank[id]+" at "+g.S.Served+" pies");
                 if (g.S.Rank[id]!=1) continue;
                 if (id==(int)Plan.Gelato) yield return Shot("14-gelato");
-                if (id==(int)Plan.Balloon) yield return Shot("15-post");
+                if (id==(int)Plan.Balloon)
+                {
+                    yield return Shot("15-post");
+                    Highlight("flight",10);
+                }
                 if (id==(int)Plan.Prize) yield return Shot("17-prizes");
                 if (id==(int)Plan.Ferris)
                 {
@@ -215,6 +276,7 @@ namespace DotyArcade.Runtime
                     yield return Tap(South);
                     yield return Frames(95);
                     yield return Shot("19-wheel");
+                    Highlight("carnival",10);
                 }
             }
             Require(flight && carnival && g.S.Desserts>=PizzaPierGame.DessertGoal &&
@@ -225,6 +287,7 @@ namespace DotyArcade.Runtime
             yield return PierExit(index); yield return OpenPier(index);
             Require(Pier.S.Rank.Sum()==48 && Pier.S.Medals==4,"Full pier did not resume.");
             yield return Shot("21-resumed");
+            yield return CarnivalGuests(index);
         }
 
         IEnumerator PierRaces(int index)

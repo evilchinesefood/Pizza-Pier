@@ -47,13 +47,15 @@ def prepare():
     start = '            results.AppendLine("MODULE "+id+" / "+Catalog.Games[index].Content);'
     route = """
             if (id == "pizza-pier" && Environment.GetEnvironmentVariable("PIZZA_PIER_RUN") is string scenario &&
-                (scenario == "campaign" || scenario == "handoff" || scenario == "races" || scenario == "gallery" || scenario == "boardwalk"))
+                (scenario == "campaign" || scenario == "handoff" || scenario == "races" || scenario == "gallery" || scenario == "boardwalk" ||
+                 scenario == "family" || scenario == "coop"))
             {
                 yield return PizzaWalk(index,scenario);
                 yield break;
             }"""
     (WORK / TRIAL).write_text(change((ROOT / TRIAL).read_text(), start, start + route))
     shutil.copyfile(Path(__file__).with_name("Walkthrough.cs.txt"), WORK / TRIAL.with_name("PizzaWalk.cs"))
+    shutil.copyfile(Path(__file__).with_name("FamilyWalk.cs.txt"), WORK / TRIAL.with_name("PizzaFamily.cs"))
     verify()
 
 
@@ -72,6 +74,7 @@ def verify():
         digest.update(data)
     print("Identical module files:", len(source), "SHA-256", digest.hexdigest(), flush=True)
     digest.update(Path(__file__).with_name("Walkthrough.cs.txt").read_bytes())
+    digest.update(Path(__file__).with_name("FamilyWalk.cs.txt").read_bytes())
     digest.update(Path(__file__).read_bytes())
     digest.update((ROOT / TRIAL).read_bytes())
     digest.update((ROOT / "Assets/DotyArcade/Core/Catalog/Catalog.g.cs").read_bytes())
@@ -83,12 +86,18 @@ def verify():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "module"])
+    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "family", "coop", "module"])
+    parser.add_argument("--clips", action="store_true", help="Record short, game-only clips in the trial folder")
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=810)
     args = parser.parse_args()
     env = os.environ.copy()
     env.pop("PIZZA_PIER_RUN", None)
+    env.pop("PIZZA_PIER_CLIPS", None)
+    if args.clips:
+        if args.task not in ("campaign", "boardwalk", "coop"):
+            raise SystemExit("Clips are available for campaign, boardwalk and coop.")
+        env["PIZZA_PIER_CLIPS"] = "1"
 
     def arcade(*params):
         subprocess.run([sys.executable, "Scripts/arcade.py", *params], cwd=WORK, env=env, check=True)
