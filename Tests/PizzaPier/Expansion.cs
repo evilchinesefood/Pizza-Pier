@@ -10,12 +10,34 @@ internal static partial class Program
 {
     static void ExpansionChecks()
     {
+        SkateChecks();
         Layouts();
         GrowingKitchen();
         HarborOrders();
         DiningChecks();
         NewHarbor(false);
         NewHarbor(true);
+    }
+
+    static void SkateChecks()
+    {
+        // The original fixed dash is slower than a level-eight skater with Hot wheels.
+        // Compare actual travel over precisely one dash, clear of all deck edges.
+        foreach (bool turbo in new[] { false, true })
+        for (int level=0; level<=8; level++)
+        {
+            var team=OpenPair(new Seat(),new PairBook(),s=>{
+                s.Rank[(int)Plan.Wheels]=level;
+                if (turbo) s.Power[(int)Boost.Turbo]=300;
+                s.Lead.Position = s.Mate.Position = default;
+            });
+            for (int i=0; i<DashTime; i++)
+                team.TickLocal(new InputFrame { MoveX=1, X=i==0 },new InputFrame { MoveX=1 },Dt);
+            Check(team.S.Lead.Position.X >= 1.249f*team.S.Mate.Position.X && team.S.Lead.DashLeft==0,
+                  $"dash failed to beat skating at level {level} with Hot wheels {turbo}");
+            team.Exit();
+        }
+        Console.WriteLine("PASS Dash beats full-speed skating at levels 0 through 8, with and without Hot wheels.");
     }
 
     static void ArrangeDocks(PierState s, int layout)

@@ -76,9 +76,11 @@ namespace DotyArcade.Runtime
             if (scenario=="gallery")
             {
                 yield return PierGallery();
+                yield return CheckAllPurchases(false);
                 int orders=Pier.S.Served;
                 yield return PierExit(index);
                 yield return NightShift(index,orders);
+                yield return CheckAllPurchases(true);
             }
             if (scenario=="handoff") yield return PierHandoff(index);
             if (scenario=="campaign" || scenario=="boardwalk") yield return PierCampaign(index);
@@ -358,6 +360,51 @@ namespace DotyArcade.Runtime
                 Pier.Restore(carnival);
                 yield return new WaitForSecondsRealtime(1);
             }
+        }
+
+        IEnumerator CheckAllPurchases(bool reduced)
+        {
+            // Synthetic inspection only. Start every model one step below its cap.
+            // Actual purchases go through the gamepad and normal game checkpoints.
+            Require(Pier.Reduced==reduced,"Unexpected motion setting in gallery");
+            var fixture=new PierState { Page=PierPage.Plans, Cash=950000, Served=151, Desserts=24 };
+            for (int i=0;i<fixture.Rank.Length;i++) fixture.Rank[i]=PizzaPierGame.Plans[i].Costs.Length-1;
+            for (int i=0;i<4;i++) fixture.BestTime[i]=1300;
+            for (int i=1;i<=3;i++) { fixture.Orders[i].Open(i==1?4:i==2?5:3); fixture.Orders[i].Number=8; }
+            for (var stop=Stop.Surf;stop<=Stop.SealDining;stop++) fixture.Order(stop).Open(fixture.PartySize(stop));
+            for (int j=0;j<4;j++) fixture.Runners[j].Position=fixture.Pantry(j);
+            Pier.Restore(PierSave.Write(fixture));
+            yield return Frames(5);
+            var state=Pier.S;
+            long ticks=state.Ticks;
+            int cash=state.Cash;
+            for (int i=0;i<state.Rank.Length;i++)
+            {
+                var plan=(Plan)i;
+                if (i>0) yield return Tap(i%4==0 ? RightShoulder : DpadDown);
+                if (i>0 && i%4==0) yield return Tap(DpadDown);
+                Require(state.Chosen==i,"Wrong purchase in gallery "+plan);
+                yield return new WaitForSecondsRealtime(.28f);
+                var preview=GameObject.Find(plan+" preview").transform;
+                Require(preview.localScale==Vector3.one,"Model has not settled "+plan);
+                cash-=Pier.Price(i);
+                yield return Tap(South);
+                yield return new WaitForSecondsRealtime(.13f);
+                Require(state.Cash==cash && state.Ticks==ticks && state.Page==PierPage.Plans &&
+                        state.Chosen==i && Pier.Price(i)==0,"Lost menu after buying "+plan);
+                Require(preview.gameObject.activeInHierarchy && (preview.localScale==Vector3.one)==reduced,
+                        "Wrong model animation for "+plan);
+                if (!reduced && (plan==Plan.SurfDining || plan==Plan.SurfTeam || plan==Plan.Wheels))
+                    yield return Shot("purchase-"+plan);
+            }
+            Require(state.Built==PizzaPierGame.TotalUpgrades,"One-session gallery purchase count");
+            yield return Tap(East);
+            yield return new WaitForSecondsRealtime(.32f);
+            var patio=GameObject.Find("Dining patio 0").transform;
+            Require((patio.localScale==Vector3.one)==reduced,"Wrong patio animation on return");
+            yield return new WaitForSecondsRealtime(1.04f);
+            Require(patio.localScale==Vector3.one,"Patio did not settle");
+            results.AppendLine($"PASS All {state.Rank.Length} models with reduced motion {reduced}. One open menu, correct spend, frozen clock and patio reveal.");
         }
 
         IEnumerator PierComparison()

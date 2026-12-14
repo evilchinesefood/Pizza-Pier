@@ -245,7 +245,10 @@ namespace DotyArcade.Games.PizzaPier
                 move = path.Length > Reach(cook.RunTo, true) ? path.Unit : default;
             }
             if (move.Length > 0) cook.Facing = move.Unit;
-            cook.Position = S.OnDeck(cook.Position + move * ((dash ? 16.5f : S.Speed) / Hz));
+            float speed = S.Speed;
+            // Hot wheels can outrun the original dash on high-level skates.
+            if (dash) speed = Math.Max(16.5f, speed * 1.25f);
+            cook.Position = S.OnDeck(cook.Position + move * (speed / Hz));
             return dash;
         }
 
