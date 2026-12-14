@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / ".local" / "PizzaPierPreview"
@@ -46,7 +47,7 @@ def prepare():
     start = '            results.AppendLine("MODULE "+id+" / "+Catalog.Games[index].Content);'
     route = """
             if (id == "pizza-pier" && Environment.GetEnvironmentVariable("PIZZA_PIER_RUN") is string scenario &&
-                (scenario == "campaign" || scenario == "handoff" || scenario == "races" || scenario == "gallery"))
+                (scenario == "campaign" || scenario == "handoff" || scenario == "races" || scenario == "gallery" || scenario == "boardwalk"))
             {
                 yield return PizzaWalk(index,scenario);
                 yield break;
@@ -70,14 +71,19 @@ def verify():
             raise SystemExit(f"Rebuild to update {name}")
         digest.update(data)
     print("Identical module files:", len(source), "SHA-256", digest.hexdigest(), flush=True)
+    digest.update(Path(__file__).with_name("Walkthrough.cs.txt").read_bytes())
+    digest.update(Path(__file__).read_bytes())
+    digest.update((ROOT / TRIAL).read_bytes())
+    digest.update((ROOT / "Assets/DotyArcade/Core/Catalog/Catalog.g.cs").read_bytes())
     settings = (WORK / SETTINGS).read_text()
     if VENDOR not in settings or BUNDLE not in settings:
         raise ValueError("Preview is missing its desktop storage identity.")
+    return digest.hexdigest()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "module"])
+    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "module"])
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=810)
     args = parser.parse_args()
@@ -87,20 +93,54 @@ def main():
     def arcade(*params):
         subprocess.run([sys.executable, "Scripts/arcade.py", *params], cwd=WORK, env=env, check=True)
 
+    stamp = WORK / ("pizza-pier." + PLATFORM + ".built")
     if args.task in ("prepare", "build"):
         prepare()
         arcade("check")
         if args.task == "build":
+            stamp.write_text("building")
             arcade(PLATFORM)
             report = (WORK / "Logs" / (PLATFORM + ".log")).read_text(errors="replace")
             if "Shader error" in report or "error CS" in report:
                 raise SystemExit("Inspect preview build errors before launching.")
-            verify()
+            stamp.write_text(verify())
     else:
-        verify()
+        if not stamp.is_file() or verify() != stamp.read_text():
+            raise SystemExit("Build this version of the game and walkthrough first.")
+        previous = set((WORK / "Artifacts").glob("*-module-*"))
         if args.task != "module":
             env["PIZZA_PIER_RUN"] = args.task
-        arcade("player", "module", "--id", "pizza-pier", "--width", str(args.width), "--height", str(args.height))
+        if args.task == "boardwalk":
+            # The complete real-time run lasts longer than the normal 350 second module check.
+            # Retain all player inspection and disposable-mode arguments with a longer timeout.
+            if not 640 <= args.width <= 5120 or not 360 <= args.height <= 2880:
+                raise ValueError("Choose a usable window size.")
+            if PLATFORM == "mac":
+                bundle = WORK / "Builds/Mac/Ayers Arcade.app/Contents"
+                exe, data = bundle / "MacOS/Ayers Arcade", bundle / "Resources/Data"
+            else:
+                exe, data = WORK / "Builds/Windows/Ayers Arcade.exe", WORK / "Builds/Windows/Ayers Arcade_Data"
+            subprocess.run([sys.executable, "Scripts/player_check.py", str(data), "--development"],
+                           cwd=WORK, env=env, check=True)
+            token = uuid.uuid4().hex
+            name = f"{PLATFORM}-module-boardwalk-{token[:10]}"
+            output = WORK / "Artifacts" / name
+            output.mkdir(parents=True, exist_ok=False)
+            print("Full boardwalk trial at", output, flush=True)
+            subprocess.run([str(exe), "-screen-fullscreen", "0", "-screen-width", str(args.width),
+                            "-screen-height", str(args.height), "-logFile", str(WORK / "Logs" / (name + ".log")),
+                            "-dotyTest", "module", "-dotyOutput", str(output), "-dotyUpdateId", token,
+                            "-dotyGame", "pizza-pier"], env=env, cwd=WORK, check=True, timeout=1450)
+            report = (output / "trial.txt").read_text()
+            print(report[-1300:])
+            if not report.rstrip().endswith("RESULT PASS errors 0"):
+                raise SystemExit("Boardwalk trial incomplete.")
+        else:
+            arcade("player", "module", "--id", "pizza-pier", "--width", str(args.width), "--height", str(args.height))
+        created = set((WORK / "Artifacts").glob("*-module-*")) - previous
+        marker = "PASS Module entry" if args.task == "module" else "PASS Pizza Pier " + args.task
+        if len(created) != 1 or marker not in (next(iter(created)) / "trial.txt").read_text():
+            raise SystemExit(f"Expected exactly one completed {args.task} walkthrough.")
 
 
 if __name__ == "__main__":

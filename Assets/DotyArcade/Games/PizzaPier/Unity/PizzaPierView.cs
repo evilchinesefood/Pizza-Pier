@@ -36,7 +36,7 @@ namespace DotyArcade.Games.PizzaPier
             string cue = e.Kind switch {
                 ActionKind.Serve => "serve", ActionKind.Combo => "combo",
                 ActionKind.Buy => "build", ActionKind.Boost => "boost", ActionKind.Dash => "dash",
-                ActionKind.Take => "collect", ActionKind.Win => "win", ActionKind.Pour => "bake",
+                ActionKind.Pass => "collect", ActionKind.Take => "collect", ActionKind.Win => "win", ActionKind.Pour => "bake",
                 ActionKind.Miss => "miss", _ => null
             };
             if (cue != null) pending = music.Effect(cue);

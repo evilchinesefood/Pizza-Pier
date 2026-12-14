@@ -4,10 +4,11 @@ using static DotyArcade.Games.PizzaPier.PierState;
 
 namespace DotyArcade.Games.PizzaPier
 {
-    public sealed partial class PizzaPierGame : IGameModule
+    public sealed partial class PizzaPierGame : ILocalMultiplayer
     {
         GameContext context;
         internal PierState S { get; private set; }
+        internal bool Paired => context?.Players.Count == 2;
         internal bool Reduced => context?.Settings.ReducedMotion ?? true;
         internal bool Keyboard => context != null && context.Players[0].ControllerId < 0;
         internal bool Paused { get; private set; }
@@ -19,14 +20,14 @@ namespace DotyArcade.Games.PizzaPier
         public void Start(GameContext player)
         {
             context = player ?? throw new ArgumentNullException(nameof(player));
-            S = new PierState();
+            S = new PierState(); reported.Clear();
             Paused = saveDue = false; held = 0; repeat = 0;
         }
         public void Pause() => Paused = true;
         public void Resume() { if (context != null) Paused = false; }
         public void Exit()
         {
-            Paused = true; Changed = null; context = null; S = null;
+            Paused = true; Changed = null; reported.Clear(); context = null; S = null;
         }
         public byte[] CaptureCheckpoint() => PierSave.Write(S);
         public void Restore(byte[] payload)
@@ -35,11 +36,13 @@ namespace DotyArcade.Games.PizzaPier
             S = copy;
             held = 0; repeat = 0; saveDue = false;
         }
+        public static byte[] Migrate(int oldSchema, byte[] copy) => PierSave.Upgrade(oldSchema, copy);
         public static string Preview(byte[] checkpoint)
         {
             var s = PierSave.Read(checkpoint);
+            if (s.Boardwalk) return $"Carnival · {s.Served} pizzas";
             if (s.Won) return $"Lighthouse lit · {s.Medals}/4 races";
-            if (s.Served == 0) return s.Hand > 0 ? $"{s.Hand} on the tray" : "First order";
+            if (s.Served == 0) return s.Lead.Hand > 0 ? $"{s.Lead.Hand} on the tray" : "First order";
             return $"{s.Served} pies · {s.Cash} coins";
         }
         public GameHud Hud => S == null ? default : new GameHud(Goal, S.Cash.ToString(), "A  " + Prompt, S.Won);
@@ -51,61 +54,78 @@ namespace DotyArcade.Games.PizzaPier
         void Emit(ActionKind type, Spot from, Spot to, string text = "", int count = 1)
             => Changed?.Invoke(new PierEvent(type, from, to, text, count));
 
-        internal Stop Suggest()
+        internal Stop Suggest() => Suggest(S.Lead);
+        internal Stop Suggest(Cook cook)
         {
-            if (S.RunTo != Stop.None) return S.RunTo;
-            if (S.Hand == 0)
+            if (cook.RunTo != Stop.None) return cook.RunTo;
+            if (cook.Hand == 0)
             {
+                if (Paired && S.Has(Plan.Twin) && S.Stock[1] > 0 && cook == S.Mate) return Stop.Twin;
                 if (S.Has(Plan.Twin) && S.Stock[1] > 0 &&
-                    (S.Stock[0] == 0 || (At(Stop.Twin) - S.Chef).Length + .25f < (At(Stop.Oven) - S.Chef).Length))
+                    (S.Stock[0] == 0 || (At(Stop.Twin) - cook.Position).Length + .25f < (At(Stop.Oven) - cook.Position).Length))
                     return Stop.Twin;
                 return Stop.Oven;
             }
-            if (S.Challenge == Rush.Drinks && S.Drinks < S.Hand && !S.Active(Boost.Soda))
+            if (S.Challenge == Rush.Drinks && cook.Drinks < cook.Hand && !S.Active(Boost.Soda))
                 return Stop.Fizz;
             bool campaign = S.Challenge == Rush.None;
+            if (campaign && S.Won)
+            {
+                bool flight = S.Orders[3].Ready && (S.Orders[3].Number < BalloonGoal || cook.Position.X < 0);
+                if (Paired && cook == S.Mate && S.Lead.Hand > 0) flight = false;
+                if (flight && S.Has(Plan.Fizz) && cook.Drinks < cook.Hand && !S.Active(Boost.Soda)) return Stop.Fizz;
+                if (S.Has(Plan.Gelato) && cook.Scoops < cook.Hand &&
+                    (S.Desserts < DessertGoal || (!flight && S.Orders[2].Ready))) return Stop.Scoop;
+                if (flight) return Stop.Balloon;
+            }
+            // Split service when both are carrying pies. Personal control always wins.
+            if (Paired && campaign && cook == S.Mate && S.Lead.Hand > 0)
+            {
+                var partner = Suggest(S.Lead);
+                if (partner != Stop.Counter && S.Orders[0].Ready) return Stop.Counter;
+                if (partner != Stop.Boat && S.Orders[2].Ready) return Stop.Boat;
+                if (partner != Stop.Picnic && S.Orders[1].Ready) return Stop.Picnic;
+            }
             if (S.Orders[1].Ready && (S.Challenge == Rush.Picnic || (campaign && S.Orders[1].Number < TableGoal)))
                 return Stop.Picnic;
             if (S.Orders[2].Ready && (S.Challenge == Rush.Regatta || (campaign && S.Orders[2].Number < BoatGoal)))
                 return Stop.Boat;
             if (S.Challenge == Rush.Regatta && S.Orders[2].Cooldown < 2 * Hz) return Stop.Boat;
             if (S.Challenge == Rush.Picnic && S.Orders[1].Cooldown < 2 * Hz) return Stop.Picnic;
-            if (campaign && S.Hand >= 3 && S.Orders[2].Ready) return Stop.Boat;
-            if (campaign && S.Hand >= 2 && S.Orders[1].Ready) return Stop.Picnic;
+            if (campaign && cook.Hand >= 3 && S.Orders[2].Ready) return Stop.Boat;
+            if (campaign && cook.Hand >= 2 && S.Orders[1].Ready) return Stop.Picnic;
             return Stop.Counter;
         }
-        internal string Prompt
+        internal string Prompt => PromptFor(S.Lead);
+        internal string PromptFor(Cook cook)
         {
-            get
+            switch (Suggest(cook))
             {
-                var stop = Suggest();
-                switch (stop)
-                {
-                    case Stop.Oven: return S.Stock[0] == 0 ? "Wait at oven" : "Grab pizzas";
-                    case Stop.Twin: return "Use twin oven";
-                    case Stop.Fizz: return "Pour drinks";
-                    case Stop.Picnic: return "Serve picnic";
-                    case Stop.Boat: return "Load boat";
-                    default: return "Serve counter";
-                }
+                case Stop.Oven: return S.Stock[0] == 0 ? "Wait at oven" : "Grab pizzas";
+                case Stop.Twin: return "Use twin oven";
+                case Stop.Fizz: return "Pour drinks";
+                case Stop.Picnic: return "Serve picnic";
+                case Stop.Boat: return "Load boat";
+                case Stop.Scoop: return "Add gelato";
+                case Stop.Balloon: return "Fill balloon";
+                default: return "Serve counter";
             }
         }
         static bool Bad(float v) => float.IsNaN(v) || float.IsInfinity(v);
-        public void Tick(InputFrame input, float seconds)
+        static bool Bad(InputFrame input) => Bad(input.MoveX) || Bad(input.MoveY) || Bad(input.LookX) || Bad(input.LookY);
+        public void Tick(InputFrame input, float seconds) => Advance(input, default, seconds);
+        public void TickLocal(InputFrame first, InputFrame second, float seconds) => Advance(first, second, seconds);
+
+        void Advance(InputFrame first, InputFrame second, float seconds)
         {
-            if (Paused || context == null || Bad(seconds) || seconds < 0 ||
-                Bad(input.MoveX) || Bad(input.MoveY) || Bad(input.LookX) || Bad(input.LookY)) return;
+            if (Paused || context == null || Bad(seconds) || seconds < 0 || Bad(first) || (Paired && Bad(second))) return;
             seconds = Math.Min(.067f, seconds);
-            input.MoveX = Math.Clamp(input.MoveX, -1, 1);
-            input.MoveY = Math.Clamp(input.MoveY, -1, 1);
-            if (S.Page != Page.Deck) { Menu(input, seconds); return; }
-            if (input.Y)
+            // The owner chooses how to spend the shared coins and when to retry a race.
+            if (S.Page != Page.Deck) { Menu(first, seconds); return; }
+            if (first.Y)
             {
                 if (S.Challenge != Rush.None)
-                {
-                    Emit(ActionKind.Notice, S.Chef, S.Chef, Races[(int)S.Challenge].Task);
-                    // A race must not stop its clock when the build button is pressed.
-                }
+                    Emit(ActionKind.Notice, S.Lead.Position, S.Lead.Position, Races[(int)S.Challenge].Task);
                 else
                 {
                     S.Page = Page.Plans; S.Chosen = Recommended; S.Hint = 0; held = 0; repeat = 0;
@@ -113,56 +133,64 @@ namespace DotyArcade.Games.PizzaPier
                     return;
                 }
             }
-            var axis = new Spot(input.MoveX, input.MoveY);
-            float magnitude = axis.Length;
-            if (magnitude < .18f) axis = default;
-            else
+
+            // A pass is resolved first, so the receiving chef can serve it on this very frame.
+            if (Paired && second.Y) Pass();
+            var lead = Steer(S.Lead, first);
+            var mate = Paired ? Steer(S.Mate, second) : default;
+            if (S.Challenge != Rush.None && S.Score >= Races[(int)S.Challenge].Target)
             {
-                axis = axis.Unit * Math.Min(1, magnitude);
-                S.RunTo = Stop.None;
-            }
-            if (input.A)
-            {
-                Stop target = Suggest();
-                if (axis.Length == 0) S.RunTo = target;
-                else if ((S.Chef - At(target)).Length <= 2.4f && Interact(target) &&
-                         S.Challenge != Rush.None && S.Score >= Races[(int)S.Challenge].Target)
-                {
-                    // An input edge can finish a delivery between two simulation steps.
-                    // Settle it before publishing a checkpoint, even on a 120 Hz display.
-                    RaceClock(false);
-                    Checkpoint();
-                    return;
-                }
-            }
-            if (input.X && S.DashWait == 0)
-            {
-                var dir = axis.Length > 0 ? axis.Unit : (At(Suggest()) - S.Chef).Unit;
-                S.DashDir = dir.Length > 0 ? dir : S.Facing;
-                S.DashLeft = DashTime; S.DashWait = DashPeriod;
-                Emit(ActionKind.Dash, S.Chef, S.Chef);
+                // An input edge can deliver between two simulation steps on a 120 Hz display.
+                RaceClock(false);
+                Checkpoint();
+                return;
             }
             S.Remainder += (double)seconds * Hz;
             while (S.Remainder >= 1 && S.Page == Page.Deck)
             {
                 S.Remainder--;
-                Step(axis);
+                Step(lead, mate);
             }
             if (S.Page != Page.Deck) S.Remainder = 0;
             if (saveDue) Checkpoint();
         }
 
-        void Step(Spot axis)
+        Spot Steer(Cook cook, InputFrame input)
+        {
+            var axis = new Spot(Math.Clamp(input.MoveX, -1, 1), Math.Clamp(input.MoveY, -1, 1));
+            float magnitude = axis.Length;
+            if (magnitude < .18f) axis = default;
+            else
+            {
+                axis = axis.Unit * Math.Min(1, magnitude);
+                cook.RunTo = Stop.None;
+            }
+            if (input.A)
+            {
+                Stop target = Suggest(cook);
+                if (axis.Length == 0) cook.RunTo = target;
+                else if ((cook.Position - At(target)).Length <= 2.4f) Interact(cook, target);
+            }
+            if (input.X && cook.DashWait == 0)
+            {
+                var dir = axis.Length > 0 ? axis.Unit : (At(Suggest(cook)) - cook.Position).Unit;
+                cook.DashDir = dir.Length > 0 ? dir : cook.Facing;
+                cook.DashLeft = DashTime; cook.DashWait = DashPeriod;
+                Emit(ActionKind.Dash, cook.Position, cook.Position);
+            }
+            return axis;
+        }
+
+        void Step(Spot lead, Spot mate)
         {
             S.Ticks++;
             if (S.ComboLeft > 0 && --S.ComboLeft == 0) S.Combos = 0;
-            if (S.DashWait > 0) S.DashWait--;
             for (int i = 0; i < S.Power.Length; i++) if (S.Power[i] > 0) S.Power[i]--;
             for (int i = 0; i < 2; i++)
             {
                 if (i == 1 && !S.Has(Plan.Twin)) continue;
                 if (S.Stock[i] >= S.Shelves(i)) continue;
-                S.OvenTime[i] += S.Active(Boost.Turbo) ? 3 : 1;
+                S.OvenTime[i] += (S.Active(Boost.Turbo) ? 3 : 1) * (Paired ? 2 : 1);
                 if (S.OvenTime[i] >= S.BakeTime(i)) { S.Stock[i]++; S.OvenTime[i] = 0; }
             }
             for (int i = 0; i < S.Orders.Length; i++)
@@ -170,73 +198,127 @@ namespace DotyArcade.Games.PizzaPier
                 Ticket order = S.Orders[i];
                 if (order.Cooldown <= 0 || --order.Cooldown > 0) continue;
                 int size = i == 0 ? (order.Number % 4 == 1 ? 1 : order.Number % 4 == 3 ? 3 : 2)
-                    : i == 1 ? 2 + S.Level(Plan.Picnic) : 3 + S.Level(Plan.Boat);
+                    : i == 1 ? 2 + S.Level(Plan.Picnic) : i == 2 ? 3 + S.Level(Plan.Boat) : 1 + S.Level(Plan.Balloon);
                 order.Open(size);
             }
-            bool dash = S.DashLeft > 0;
-            var move = axis;
-            if (dash) { S.DashLeft--; move = S.DashDir; }
-            else if (S.RunTo != Stop.None)
-            {
-                var path = At(S.RunTo) - S.Chef;
-                move = path.Length > Reach(S.RunTo, true) ? path.Unit : default;
-            }
-            if (move.Length > 0) S.Facing = move.Unit;
-            S.Chef = (S.Chef + move * ((dash ? 16.5f : S.Speed) / Hz)).OnDeck;
+            bool leadDash = Move(S.Lead, lead);
+            bool mateDash = Paired && Move(S.Mate, mate);
             PowerUps();
-            if (S.RunTo != Stop.None)
-            {
-                var target = S.RunTo;
-                if ((At(target) - S.Chef).Length <= Reach(target, true) && Interact(target))
-                {
-                    S.RunTo = Stop.None;
-                    S.DashLeft = 0;
-                }
-            }
-            else if (axis.Length > 0 || dash)
-            {
-                for (var stop = Stop.Oven; stop <= Stop.Boat; stop++)
-                    if ((At(stop) - S.Chef).Length <= Reach(stop, false) && Interact(stop)) break;
-            }
+            MeetStation(S.Lead, lead, leadDash);
+            if (Paired) MeetStation(S.Mate, mate, mateDash);
             Porter();
             RaceClock();
         }
 
+        bool Move(Cook cook, Spot axis)
+        {
+            if (cook.DashWait > 0) cook.DashWait--;
+            bool dash = cook.DashLeft > 0;
+            var move = axis;
+            if (dash) { cook.DashLeft--; move = cook.DashDir; }
+            else if (cook.RunTo != Stop.None)
+            {
+                var path = At(cook.RunTo) - cook.Position;
+                move = path.Length > Reach(cook.RunTo, true) ? path.Unit : default;
+            }
+            if (move.Length > 0) cook.Facing = move.Unit;
+            cook.Position = (cook.Position + move * ((dash ? 16.5f : S.Speed) / Hz)).OnDeck;
+            return dash;
+        }
+
+        void MeetStation(Cook cook, Spot axis, bool dash)
+        {
+            if (cook.RunTo != Stop.None)
+            {
+                var target = cook.RunTo;
+                if ((At(target) - cook.Position).Length <= Reach(target, true) && Interact(cook, target))
+                {
+                    cook.RunTo = Stop.None;
+                    cook.DashLeft = 0;
+                }
+            }
+            else if (axis.Length > 0 || dash)
+            {
+                if (S.Has(Plan.Gelato) && (At(Stop.Scoop) - cook.Position).Length <= Reach(Stop.Scoop, false) &&
+                    Interact(cook, Stop.Scoop)) return;
+                for (var stop = Stop.Oven; stop <= Stop.Balloon; stop++)
+                    if ((At(stop) - cook.Position).Length <= Reach(stop, false) && Interact(cook, stop)) break;
+            }
+        }
+
+        void Pass()
+        {
+            var from = S.Mate;
+            var to = S.Lead;
+            int send = Math.Min(from.Hand, S.Capacity - to.Hand);
+            if (send == 0)
+            {
+                Emit(ActionKind.Notice, from.Position, to.Position,
+                    from.Hand == 0 ? "P2 needs a pizza to pass" : "P1's tray is full");
+                return;
+            }
+            int sodas = Math.Min(send, from.Drinks);
+            to.Hand += send; from.Hand -= send;
+            to.Drinks += sodas; from.Drinks -= sodas;
+            int gelato = Math.Min(send, from.Scoops);
+            to.Scoops += gelato; from.Scoops -= gelato;
+            S.Relayed += send;
+            from.RunTo = Stop.None;
+            if (to.RunTo == Stop.Oven || to.RunTo == Stop.Twin) to.RunTo = Stop.None;
+            Emit(ActionKind.Pass, from.Position, to.Position, "Team pass!  +8 per pizza on delivery", send);
+            TeamAward("perfect-pass");
+            saveDue = true;
+        }
+
         float Reach(Stop stop, bool assisted)
         {
-            if (stop >= Stop.Counter && S.Active(Boost.Toss)) return assisted ? 7.1f : 2.5f;
+            if (stop >= Stop.Counter && stop <= Stop.Balloon && S.Active(Boost.Toss)) return assisted ? 7.1f : 2.5f;
             return assisted ? 1.17f : 1.06f;
         }
-        bool Interact(Stop stop)
+        bool Interact(Cook cook, Stop stop)
         {
             if (stop == Stop.Oven || stop == Stop.Twin)
             {
                 int i = stop == Stop.Oven ? 0 : 1;
-                if (S.Hand == S.Capacity) return S.RunTo == stop;
+                if (cook.Hand == S.Capacity) return cook.RunTo == stop;
                 if (S.Stock[i] == 0) return false;
-                int count = Math.Min(S.Stock[i], S.Capacity - S.Hand);
-                S.Stock[i] -= count; S.Hand += count;
-                Emit(ActionKind.Take, At(stop), S.Chef, "", count);
+                int count = Math.Min(S.Stock[i], S.Capacity - cook.Hand);
+                if (Paired && S.Stock[i] > 1)
+                {
+                    var other = cook == S.Lead ? S.Mate : S.Lead;
+                    if (other.RunTo == stop) count = Math.Min(count, (S.Stock[i] + 1) / 2);
+                }
+                S.Stock[i] -= count; cook.Hand += count;
+                Emit(ActionKind.Take, At(stop), cook.Position, "", count);
                 return true;
             }
-            if (S.Hand == 0) return false;
+            if (cook.Hand == 0) return false;
+            if (stop == Stop.Scoop)
+            {
+                if (!S.Has(Plan.Gelato) || cook.Scoops == cook.Hand) return false;
+                cook.Scoops = cook.Hand;
+                Emit(ActionKind.Pour, At(stop), cook.Position, "Gelato!  +" + S.ScoopValue + " per scoop");
+                return true;
+            }
             if (stop == Stop.Fizz)
             {
-                if (!S.Has(Plan.Fizz) || S.Drinks == S.Hand) return false;
-                S.Drinks = S.Hand;
-                Emit(ActionKind.Pour, At(stop), S.Chef, "Sodas!");
+                if (!S.Has(Plan.Fizz) || cook.Drinks == cook.Hand) return false;
+                cook.Drinks = cook.Hand;
+                Emit(ActionKind.Pour, At(stop), cook.Position, "Sodas!");
                 return true;
             }
             var order = S.Order(stop);
             if (!order.Ready) return false;
-            Deliver(stop, Math.Min(order.Remaining, S.Hand), false);
+            Deliver(stop, Math.Min(order.Remaining, cook.Hand), cook);
             return true;
         }
 
-        void Deliver(Stop stop, int n, bool staff)
+        void Deliver(Stop stop, int n, Cook cook)
         {
+            bool staff = cook == null;
+            int relayed = cook == S.Lead ? Math.Min(n, S.Relayed) : 0;
             var order = S.Order(stop);
-            int fizz = 0;
+            int fizz = 0, scoops = 0;
             if (staff)
             {
                 S.StaffHand -= n;
@@ -244,32 +326,40 @@ namespace DotyArcade.Games.PizzaPier
             }
             else
             {
+                S.Relayed -= relayed;
                 S.Served = Add(S.Served, n);
-                fizz = S.Active(Boost.Soda) ? n : Math.Min(S.Drinks, n);
+                fizz = S.Active(Boost.Soda) ? n : Math.Min(cook.Drinks, n);
                 S.PaidDrinks = Add(S.PaidDrinks, fizz);
-                S.Drinks = Math.Max(0, S.Drinks - n);
-                if (!S.Active(Boost.Infinite)) S.Hand -= n;
+                scoops = Math.Min(n, cook.Scoops);
+                S.Desserts = Add(S.Desserts, scoops);
+                cook.Scoops -= scoops;
+                cook.Drinks = Math.Max(0, cook.Drinks - n);
+                if (!S.Active(Boost.Infinite)) cook.Hand -= n;
                 S.Combos = Math.Min(S.ComboCap, S.Combos + 1);
                 S.BestCombo = Math.Max(S.BestCombo, S.Combos);
                 S.ComboLeft = ComboWindow;
                 if (S.Challenge == Rush.Lunch) S.Score += n;
                 if (S.Challenge == Rush.Drinks) S.Score += fizz;
             }
-            int pay = n * (S.CoinValue + (staff ? 0 : (S.Combos - 1) * 2)) + fizz * (7 + 3 * S.Level(Plan.Fizz));
+            int pay = scoops * S.ScoopValue + 8 * relayed + n * (S.CoinValue + (staff ? 0 : (S.Combos - 1) * 2)) + fizz * (7 + 3 * S.Level(Plan.Fizz));
             order.Remaining -= n;
             if (stop == Stop.Picnic) pay += n * (4 + 3 * S.Level(Plan.Picnic));
             if (stop == Stop.Boat) pay += n * (8 + 5 * S.Level(Plan.Boat));
+            if (stop == Stop.Balloon) pay += n * (18 + 6 * S.Level(Plan.Balloon)) + 12 * fizz;
             if (order.Remaining == 0)
             {
                 order.Number = Add(order.Number, 1);
-                order.Cooldown = stop == Stop.Counter ? 42 : stop == Stop.Picnic ? 4 * Hz : (11 - 2 * S.Level(Plan.Boat)) * Hz;
+                order.Cooldown = stop == Stop.Counter ? 42 : stop == Stop.Picnic ? 4 * Hz :
+                                 stop == Stop.Balloon ? S.AirTime : (11 - 2 * S.Level(Plan.Boat)) * Hz;
                 if (stop == Stop.Picnic && S.Challenge == Rush.Picnic || stop == Stop.Boat && S.Challenge == Rush.Regatta)
                     S.Score++;
             }
+            if (S.Boardwalk) pay += pay * S.Level(Plan.Ferris) / 4;
+            if (!staff) RewardDelivery(cook, stop, order, scoops);
             if (S.Active(Boost.Double)) pay *= 2;
             S.Cash = Add(S.Cash, pay);
             Emit(!staff && S.Combos >= 3 ? ActionKind.Combo : ActionKind.Serve,
-                 staff ? S.Porter : S.Chef, At(stop), "+" + pay, n);
+                 staff ? S.Porter : cook.Position, At(stop), "+" + pay, n);
             if (!staff && (S.Served == n || S.Served / 10 != (S.Served - n) / 10 || stop != Stop.Counter && order.Remaining == 0))
                 saveDue = true;
         }
@@ -296,7 +386,7 @@ namespace DotyArcade.Games.PizzaPier
                 S.Stock[oven] -= n; S.StaffHand = n;
             }
             else if (S.Orders[0].Ready)
-                Deliver(Stop.Counter, Math.Min(S.Orders[0].Remaining, S.StaffHand), true);
+                Deliver(Stop.Counter, Math.Min(S.Orders[0].Remaining, S.StaffHand), null);
             S.StaffDelay = 24;
         }
     }

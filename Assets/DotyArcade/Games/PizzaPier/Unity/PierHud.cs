@@ -16,6 +16,7 @@ namespace DotyArcade.Games.PizzaPier
         static readonly Color32 Blue = C(0x102e48), Depth = C(0x051d36,128), Cream = C(0xfffae5),
             Teal = C(0x037575), Water = C(0x48e2d2), Coral = C(0xe84135), Lemon = C(0xffd34e);
         static readonly Color32[] Pop = { C(0xff5937), C(0xffc12e), C(0xa25cec), C(0xff6995), C(0x41bfff), C(0xff9327) };
+        static readonly Color32 Partner = C(0xfdb0e1);
         string A => game.Keyboard ? "Enter" : "A";
         string notice = "";
         float noticeTime;
@@ -44,6 +45,7 @@ namespace DotyArcade.Games.PizzaPier
                 case ActionKind.Combo:
                     earnings = evt.Label; earningsTime = 1.15f;
                     break;
+                case ActionKind.Pass:
                 case ActionKind.Notice:
                 case ActionKind.Pour:
                 case ActionKind.Buy:
@@ -94,21 +96,54 @@ namespace DotyArcade.Games.PizzaPier
             if (ready) Key(683,94,"Y",White);
             else p.Star(681,93,46,race && S.ChallengeLeft<10*Hz ? C(0xff745a) : Lemon,-8);
             Text(game.Goal,719,57,533,68,37,ready ? Blue : Cream);
-            Panel(1440,56,378,79,38,Blue);
-            Pizza(1486,94,25);
-            Text($"{S.Hand} / {S.Capacity}",1523,57,107,71,39,White);
+            if (game.Paired)
+            {
+                Panel(1326,56,492,79,38,Blue);
+                Pizza(1371,94,25);
+                Text($"1P  {S.Lead.Hand}/{S.Capacity}",1406,57,110,71,34,Mint);
+                Text($"2P  {S.Mate.Hand}/{S.Capacity}",1523,57,110,71,34,Partner);
+            }
+            else
+            {
+                Panel(1440,56,378,79,38,Blue);
+                Pizza(1486,94,25);
+                Text($"{S.Lead.Hand} / {S.Capacity}",1523,57,107,71,39,White);
+            }
             p.Box(1645,74,3,43,1,C(0x6e8a9e));
             Key(1686,96,game.Keyboard ? "P" : "B",C(0xff8276));
             Text("Pause",1724,60,78,66,29,White);
         }
+        void PairControls(Cook cook, float x, Color32 color, string command)
+        {
+            Panel(x,928,581,86,43,Blue);
+            Text(cook.Seat == 0 ? "1P" : "2P",x+20,932,60,76,38,color);
+            Key(x+120,973,cook.Seat == 0 ? A : "A",Mint);
+            Text(game.PromptFor(cook),x+171,932,231,76,34,Cream,Align.Left);
+            Key(x+427,973,"Y",Lemon);
+            Text(command,x+465,932,99,76,34,White,Align.Left);
+            var pt = ScreenPoint(stage.ChefPoint(cook.Seat));
+            float y = pt.y+35;
+            p.Circle(pt.x,y,29,Blue);
+            p.Circle(pt.x,y,24,color);
+            Text(cook.Seat == 0 ? "1" : "2",pt.x-23,y-26,46,48,33,Blue);
+            if (cook.DashWait > 0) p.Arc(pt.x,y,32,5,Water,0,360*(1-(float)cook.DashWait/DashPeriod));
+        }
         void Controls()
         {
+            if (game.Paired)
+            {
+                PairControls(S.Lead,101,Mint,S.Challenge == Rush.None ? "Build" : "Goal");
+                PairControls(S.Mate,1237,Partner,"Pass");
+                Panel(711,928,206,86,43,Blue);
+                Key(762,973,"X",C(0x74c4ff)); Text("Dash",802,932,94,76,35,White);
+                return;
+            }
             Panel(101,928,724,86,43,Blue);
             Key(164,973,A,Mint); Text(game.Prompt,222,932,299,76,39,Cream,Align.Left);
             p.Box(545,949,3,45,1,C(0x6e8a9e));
             Key(611,973,"X",C(0x74c4ff));
             Text("Dash",656,932,133,76,37,White,Align.Left);
-            if (S.DashWait > 0) p.Arc(611,973,33,4,Water,0,360*(1-(float)S.DashWait/DashPeriod));
+            if (S.Lead.DashWait > 0) p.Arc(611,973,33,4,Water,0,360*(1-(float)S.Lead.DashWait/DashPeriod));
             Panel(1326,928,492,86,43,Blue);
             Key(1380,973,"Y",Lemon);
             Text(S.Challenge == Rush.None ? "Build" : "Goal",1422,932,119,76,37,White,Align.Left);
@@ -120,7 +155,7 @@ namespace DotyArcade.Games.PizzaPier
             var pt = ScreenPoint(pin);
             float x = pt.x, y = Mathf.Max(190,pt.y);
             bool selected = game.Suggest() == stop;
-            var color = selected ? Lemon : Cream;
+            var color = selected ? (game.Paired ? Mint : Lemon) : game.Paired && game.Suggest(S.Mate) == stop ? Partner : Cream;
             p.Triangle(x,y+42,27,21,Blue,180);
             Panel(x-62,y-38,124,75,28,Blue,4);
             p.Box(x-57,y-33,114,65,24,color);
@@ -132,6 +167,14 @@ namespace DotyArcade.Games.PizzaPier
                 p.Box(x-40,y+19,Mathf.Clamp(progress*80,6,80),8,4,Teal);
             }
         }
+        void Guide(Cook cook, Stop stop, Color32 color, float offset)
+        {
+            if ((cook.Position - At(stop)).Length <= 1.4f) return;
+            var aim = ScreenPoint(PierStage.Place(At(stop),.14f));
+            float bob = game.Reduced ? 0 : 6*Mathf.Sin(stage.Time*5);
+            p.Triangle(aim.x+offset,aim.y+bob-9,64,51,Blue,180);
+            p.Triangle(aim.x+offset,aim.y+bob-11,45,35,color,180);
+        }
         void Stations()
         {
             Ticket(Stop.Oven,new Vector3(-6.23f,2.4f,.42f),S.Stock[0],S.Stock[0]<S.Shelves(0)?(float)S.OvenTime[0]/S.BakeTime(0):0);
@@ -139,14 +182,25 @@ namespace DotyArcade.Games.PizzaPier
             if (S.Orders[0].Ready) Ticket(Stop.Counter,new Vector3(7.84f,2.39f,.36f),S.Orders[0].Remaining,0);
             if (S.Orders[1].Ready) Ticket(Stop.Picnic,new Vector3(4.18f,1.592f,4.22f),S.Orders[1].Remaining,0);
             if (S.Orders[2].Ready) Ticket(Stop.Boat,new Vector3(1.75f,1.138f,-4.33f),S.Orders[2].Remaining,0);
-            var aim = ScreenPoint(PierStage.Place(At(game.Suggest()),.14f));
-            float bob = game.Reduced ? 0 : 6*Mathf.Sin(stage.Time*5);
-            if ((S.Chef - At(game.Suggest())).Length > 1.4f)
+            if (S.Orders[3].Ready) Ticket(Stop.Balloon,new Vector3(-.54f,.795f,-3.717f),S.Orders[3].Remaining,0);
+            else if (S.Has(Plan.Balloon))
             {
-                p.Triangle(aim.x,aim.y+bob-9,66,52,Blue,180);
-                p.Triangle(aim.x,aim.y+bob-11,47,36,Lemon,180);
+                var next = ScreenPoint(new Vector3(-1.53f,.438f,-4.489f));
+                Panel(next.x-96,next.y-24,192,48,24,Blue,3);
+                Text("Flight   "+MinSec(S.Orders[3].Cooldown)+"s",next.x-85,next.y-24,170,45,28,Cream);
             }
-            if (S.Has(Plan.Fizz) && !S.Active(Boost.Soda) && S.Drinks < S.Hand)
+            if (S.Has(Plan.Gelato) && (S.Lead.Scoops < S.Lead.Hand || game.Paired && S.Mate.Scoops < S.Mate.Hand))
+            {
+                var cart = ScreenPoint(new Vector3(5.01f,.574f,-4.698f));
+                Panel(cart.x-104,cart.y-25,208,49,24,Blue,3);
+                Text("Gelato  +"+S.ScoopValue,cart.x-96,cart.y-26,192,48,29,Partner);
+            }
+            var one = game.Suggest();
+            var two = game.Paired ? game.Suggest(S.Mate) : Stop.None;
+            Guide(S.Lead,one,game.Paired ? Mint : Lemon,one==two ? -27 : 0);
+            if (game.Paired) Guide(S.Mate,two,Partner,one==two ? 27 : 0);
+            if (S.Has(Plan.Fizz) && !S.Active(Boost.Soda) &&
+                (S.Lead.Drinks < S.Lead.Hand || game.Paired && S.Mate.Drinks < S.Mate.Hand))
             {
                 var pt = ScreenPoint(new Vector3(0,.24f,3.49f));
                 Panel(pt.x-89,pt.y-23,178,48,24,Blue,3);
@@ -214,9 +268,11 @@ namespace DotyArcade.Games.PizzaPier
             }
             if (S.Combos >= 2)
             {
-                Panel(1543,165,273,61,27,Blue,4);
-                Text("Streak   x"+S.Combos,1559,164,242,52,32,Lemon);
-                p.Box(1589,212,Mathf.Max(4,181f*S.ComboLeft/ComboWindow),7,3,Water);
+                float x = S.Has(Plan.Prize) ? 1678 : 1543;
+                float w = S.Has(Plan.Prize) ? 138 : 273;
+                Panel(x,165,w,61,27,Blue,4);
+                Text((S.Has(Plan.Prize)?"x":"Streak   x")+S.Combos,x+15,164,w-30,52,32,Lemon);
+                p.Box(x+23,212,Mathf.Max(4,(w-46)*S.ComboLeft/ComboWindow),7,3,Water);
             }
         }
         void Feedback(float dt)
@@ -224,8 +280,8 @@ namespace DotyArcade.Games.PizzaPier
             if (noticeTime > 0)
             {
                 noticeTime -= dt;
-                Panel(103,838,718,68,33,Blue);
-                Text(notice,123,838,678,64,34,Lemon);
+                Panel(103,838,675,68,33,Blue);
+                Text(notice,123,838,635,64,34,Lemon);
             }
             if (earningsTime > 0)
             {

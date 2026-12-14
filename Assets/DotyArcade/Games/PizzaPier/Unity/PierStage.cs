@@ -13,7 +13,7 @@ namespace DotyArcade.Games.PizzaPier
         readonly List<Object> created = new List<Object>();
         readonly Dictionary<string,Mesh> parts = new Dictionary<string,Mesh>();
         readonly Transform root;
-        readonly Material clay, sea, shade;
+        readonly Material clay, timber, sea, shade;
         readonly PizzaPierGame game;
         PierState S => game.S;
         public readonly Camera Camera;
@@ -37,6 +37,7 @@ namespace DotyArcade.Games.PizzaPier
                 Camera.transform.localRotation = Q(51.5f);
                 Camera.transform.localPosition = V(0,.55f,.12f) - Camera.transform.forward * 26;
                 clay = Paint("Clay"); shade = Paint("Shade"); sea = Paint("Sea");
+                timber = Paint("Clay"); timber.SetFloat("_Planks",1);
             }
             catch { Dispose(); throw; }
         }
@@ -93,27 +94,31 @@ namespace DotyArcade.Games.PizzaPier
             created.Clear(); parts.Clear();
         }
 
-        readonly Transform[] plots = new Transform[3], builds = new Transform[12];
-        readonly Transform[,] awards = new Transform[12,3];
+        readonly Transform[] plots = new Transform[3], builds = new Transform[PizzaPierGame.Plans.Length];
+        readonly Transform[,] awards = new Transform[PizzaPierGame.Plans.Length,3];
         readonly Transform[] basil = new Transform[3];
         readonly Transform[] steam = new Transform[5];
         readonly Transform[] sails = new Transform[4];
         readonly Vector3[] moored = { V(-10.04f,-.657f,5.41f), V(9.87f,-.69f,-4.69f),
             V(7.23f,-.65f,7.34f), V(-9.929f,-.64f,-3.511f) };
-        Transform boat, gull, spinner;
+        Transform boat, gull, spinner, halo;
+        Vector3 diveTarget;
+        float diveTime;
+        bool flying;
         readonly Tray[] racks = new Tray[2];
         Tray freight;
         readonly Vector3[] rackPos = { V(-5.985f,.942f,-.165f), V(-3.226f,.879f,3.991f) };
         readonly Vector3[] badgePos = {
             V(-7.53f,.112f,-1.68f), V(-4.21f,.161f,3.321f), V(-7.21f,.056f,2.824f),
             V(0,.16f,3.321f), default, default, default, default, V(4.18f,.16f,3.321f),
-            V(1.75f,.15f,-3.415f), V(-4.067f,.062f,-4.301f), V(-9.69f,.263f,.118f)
+            V(1.75f,.15f,-3.415f), V(-4.067f,.062f,-4.301f), V(-9.69f,.263f,.118f),
+            V(4.371f,.093f,-4.55f), V(-1.518f,.23f,-3.445f), V(7.601f,.07f,2.746f), V(9.47f,.146f,-5.267f)
         };
 
         public void Build()
         {
             Model("Water",m => m.Box(White,0,-.15f,0,240,.3f,160,0),V(0,-.699f,0),paint:sea);
-            Model("Timber pier", Deck, default);
+            Model("Timber pier", Deck, default,paint:timber);
             Model("Overhang shade",m => {
                 m.Shade(.29f,-.688f,.16f,13,8.31f,151,0x004c7c);
                 m.Shade(9.95f,-.684f,-.31f,4.6f,1.96f,162,0x015789);
@@ -153,10 +158,17 @@ namespace DotyArcade.Games.PizzaPier
             builds[(int)Plan.Boat] = Model("Boat dock",Dock,V(1.75f,0,-3.963f));
             builds[(int)Plan.Band] = Model("Bandstand",Band,V(-4.05f,0,-3.605f),1.071f,-9);
             builds[(int)Plan.Light] = Model("Lighthouse",Light,V(-9.7f,-.47f,.709f),1.075f,-13);
+            halo = Model("Lantern glow",m => {
+                m.Shade(0,0,0,1.39f,1.39f,92,0xffbe46);
+                m.Shade(0,.01f,0,.776f,.776f,123,0xffee8d);
+                m.Shade(0,.02f,0,1.817f,.181f,82,0xfff6bc);
+            },V(0,3.8f,-.417f),parent:builds[(int)Plan.Light],paint:shade);
+            halo.localRotation = Q(-38);
             builds[(int)Plan.Gull] = gull = Model("Gull buddy",Bird,default,1.09f);
             boat = Model("Pizza express",Boat,V(1.75f,-.48f,-5.661f));
             freight = Stack(boat,V(-.502f,.801f,0),.903f,6);
-            for (int i = 0; i < 12; i++)
+            Boardwalk();
+            for (int i = 0; i < builds.Length; i++)
             {
                 var pt = badgePos[i];
                 if (pt == default) continue;
@@ -186,8 +198,11 @@ namespace DotyArcade.Games.PizzaPier
             if (Screen.safeArea.width > 0 && Screen.safeArea.height > 0)
                 scale = Mathf.Min(scale, Mathf.Min(Screen.safeArea.width / 1728f, Screen.safeArea.height / 972f));
             Camera.orthographicSize = 6.38f * Screen.height / (1080 * Mathf.Max(.01f, scale));
-            Sun = S.Won ? .45f + (game.Reduced ? 0 : .42f * Mathf.Cos(Time * .08f)) : 0;
-            sea.SetFloat("_Clock",clock); sea.SetFloat("_Sun",Sun); clay.SetFloat("_Sun",Sun);
+            Sun = S.Boardwalk ? .92f : S.Won ? .45f + (game.Reduced ? 0 : .39f * Mathf.Cos(Time * .08f)) : 0;
+            sea.SetFloat("_Clock",clock); sea.SetFloat("_Sun",Sun);
+            clay.SetFloat("_Sun",Sun); timber.SetFloat("_Sun",Sun);
+            float pulse = 1+.197f*Mathf.Cos(clock*1.811f)+S.Level(Plan.Light)*.084f;
+            halo.localScale = V(pulse,1,pulse);
             for (int i = 0; i < sails.Length; i++)
                 sails[i].localPosition = moored[i] + V(.43f*Mathf.Sin(.33f*clock+2*i),.064f*Mathf.Sin(2.71f*clock+2*i),.242f*Mathf.Sin(.66f*clock+i));
             for (int i = 0; i < steam.Length; i++)
@@ -208,8 +223,19 @@ namespace DotyArcade.Games.PizzaPier
             Show(spinner,S.Drop != Boost.None);
             spinner.localPosition = Place(S.DropAt,.071f);
             spinner.localRotation = Q(0,clock*68);
-            gull.localPosition = Place(S.Chef,1.78f) + V(S.Chef.X > 0 ? -1.65f : 1.65f,.168f*Mathf.Sin(clock*4),1.038f);
-            gull.localRotation = Q(0,-37,-8*Mathf.Sin(clock*7));
+            if (S.Has(Plan.Gull))
+            {
+                float side = Mathf.Clamp(-.62f*S.Lead.Position.X,-1,1);
+                var perch = Place(S.Lead.Position,1.67f) + V(1.71f*side,.168f*Mathf.Sin(clock*4),1.84f-.87f*side*side);
+                if (game.Paired) perch += Separate(perch,Place(S.Mate.Position),1.42f,1);
+                diveTime = game.Reduced ? 0 : Mathf.Max(0,diveTime-seconds);
+                var target = Vector3.Lerp(perch,diveTarget,Mathf.Sin(diveTime*6.545f));
+                gull.localPosition = !flying || game.Reduced ? target :
+                    Vector3.Lerp(gull.localPosition,target,1-Mathf.Exp(-seconds*15));
+                gull.localRotation = Q(diveTime*51,-37*side,-8*Mathf.Sin(clock*7));
+                flying = true;
+            }
+            else flying = false;
             var order = S.Orders[2];
             float arrival = Mathf.Clamp01((order.Cooldown - PierState.Hz)/60f);
             float leave = Mathf.Clamp01(((11 - 2*S.Level(Plan.Boat))*60 - order.Cooldown) / 89f);
@@ -217,6 +243,7 @@ namespace DotyArcade.Games.PizzaPier
             boat.localPosition = V(1.75f + travel*16,-.44f+.054f*Mathf.Sin(clock*2.65f),-5.543f);
             Show(boat,S.Has(Plan.Boat) && (!game.Reduced || order.Ready));
             freight.Set(order.Ready || leave < 1 ? order.Size - order.Remaining : 0);
+            TurnWheel(clock);
             AnimateActors(clock,seconds);
             AnimateEffects(clock,seconds);
         }

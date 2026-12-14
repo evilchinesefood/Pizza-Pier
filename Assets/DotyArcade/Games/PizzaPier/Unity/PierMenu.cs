@@ -11,21 +11,21 @@ namespace DotyArcade.Games.PizzaPier
         void PlansBoard()
         {
             int chosen = S.Chosen, tab = chosen / 4;
-            bool races = tab == 3;
+            bool races = chosen >= Plans.Length;
             Panel(194,104,1532,871,55,Blue,14);
             p.Box(207,117,1506,845,44,Cream);
             p.Box(207,117,1506,143,44,Coral); p.Box(207,203,1506,60,0,Coral);
             for (int j = 0; j < 22; j++)
                 p.Box(207+68.45f*j,211,68.55f,79,34,j%2 == 0 ? Coral : Cream);
-            Text("Pier plans",279,130,842,95,71,Cream,Align.Left);
+            Text(game.Paired ? "Pier plans   ·   1P chooses" : "Pier plans",279,130,942,95,71,Cream,Align.Left);
             p.Box(1304,146,338,75,36,Blue); Coin(1354,181,26);
             Text(S.Cash.ToString("N0"),1398,147,217,68,42,Lemon,Align.Left);
-            for(int j = 0; j < 4; j++)
+            for(int j = 0; j < Tabs.Length; j++)
             {
-                float x = 269+j*347;
+                float x = 269+j*278;
                 bool hot = j == tab;
-                p.Box(x,312,332,78,31,hot ? Blue : C(0xf1dfbe));
-                Text(Tabs[j],x+10,312,312,73,40,hot ? White : Blue);
+                p.Box(x,312,266,78,31,hot ? Blue : C(0xf1dfbe));
+                Text(Tabs[j],x+10,312,246,73,39,hot ? White : Blue);
             }
             for(int j = 0; j < 4; j++)
             {
@@ -87,19 +87,34 @@ namespace DotyArcade.Games.PizzaPier
         }
         void Result()
         {
-            bool final = S.Page == Page.Festival, won = S.Page != Page.Missed;
-            string heading = final ? "The bay is glowing!" : won ? "Race won!" : "Time's up!";
-            string display = final ? S.Served + " pizzas served" :
+            bool final = S.Page == Page.Festival, carnival = S.Page == Page.Parade, won = S.Page != Page.Missed;
+            string heading = carnival ? "Carnival night!" : final ? "The bay is glowing!" : won ? "Race won!" : "Time's up!";
+            string display = carnival ? $"{S.Desserts} gelatos   ·   {S.Orders[3].Number} balloons" :
+                final ? S.Served + " pizzas served" :
                 S.Score + " / " + Races[(int)S.Challenge].Target + "   ·   " + Races[(int)S.Challenge].Name;
-            string extra = final ? "Your lighthouse is lit. Keep building and win all four races!" :
+            string extra = carnival ? "All four medals and a spinning wheel! Your visitors now pay 25% more." :
+                final ? "Your lighthouse is lit. Open the Boardwalk tab for gelato and balloon deliveries!" :
                 won ? $"+{S.Prize} coins    ·    {(Races[(int)S.Challenge].Limit-S.ChallengeLeft)/60f:0.0}s" :
                 "You keep your coins and upgrades. Try another round!";
             Panel(406,199,1108,679,63,Blue,16);
             p.Box(418,211,1084,655,51,Cream);
-            for(int i = -1; i <= 1; i++)
+            if (won)
             {
-                p.Star(960+i*104,310+Mathf.Abs(i)*17, i==0?119:83,won ? C(0xfba326) : Water,i*15);
-                p.Star(960+i*104,304+Mathf.Abs(i)*17, i==0?109:73,won ? Lemon : Mint,i*15);
+                for(int i = -1; i <= 1; i++)
+                {
+                    p.Star(960+i*104,310+Mathf.Abs(i)*17,i==0?119:83,C(0xfba326),i*15);
+                    p.Star(960+i*104,304+Mathf.Abs(i)*17,i==0?109:73,Lemon,i*15);
+                }
+            }
+            else
+            {
+                p.Box(945,254,30,29,8,Blue);
+                p.Circle(960,319,57,Blue);
+                p.Circle(960,319,47,White);
+                p.Arc(960,319,39,6,Coral,0,292);
+                p.Box(960,303,7,36,3,Blue);
+                p.Box(972,325,8,28,4,Blue,119);
+                p.Circle(960,319,7,Blue);
             }
             Text(heading,462,380,996,113,79,Blue);
             Text(display,471,497,978,70,48,Teal);
@@ -107,7 +122,7 @@ namespace DotyArcade.Games.PizzaPier
             if (won)
             {
                 p.Box(687,713,546,99,46,Teal);
-                Key(771,765,A,Mint); Text(final ? "Free play" : "Keep playing",851,718,317,83,42,White);
+                Key(771,765,A,Mint); Text(carnival ? "Free play" : "Keep playing",851,718,317,83,42,White);
             }
             else
             {

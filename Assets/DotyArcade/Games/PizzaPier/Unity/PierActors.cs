@@ -29,30 +29,32 @@ namespace DotyArcade.Games.PizzaPier
 
         sealed class Actor
         {
-            public Transform Root, Torso, Head, Left, Right, Cup;
+            public Transform Root, Torso, Head, Left, Right, Cup, Cone;
             public MeshFilter HeadMesh, CoatMesh;
             public Tray Stack;
             public int Kind;
-            public float Stride, Turn;
+            public float Stride, Turn, Side = 1;
         }
-        Actor chef, waiter;
+        Actor chef, mate, waiter;
         readonly Actor[] queue = new Actor[4], guests = new Actor[2];
         readonly Mesh[] heads = new Mesh[7], bodies = new Mesh[7];
         Mesh paws, skates;
-        Transform marker;
+        Transform marker, secondMarker;
+        public Vector3 ChefPoint(int seat) => (seat == 0 ? chef : mate).Root.localPosition;
         int lastSale = -1;
         float servedAgo = 1;
-        Spot lastChef, lastPorter;
+        Spot lastChef, lastMate, lastPorter;
 
         Actor MakeActor(int kind, bool cook, float scale, bool tray)
         {
-            var parent = Node(cook ? "Miso the chef" : "Pier friend",default);
+            string chefName = kind == 7 ? "Mochi" : "Miso";
+            var parent = Node(cook ? chefName + " the chef" : "Pier friend",default);
             parent.localScale = Vector3.one*scale;
             var actor = new Actor { Root = parent, Kind = kind };
             Shadow(parent,V(.103f,.046f,-.045f),.817f,.636f);
             Shadow(parent,V(0,.047f,-.029f),.464f,.392f);
-            actor.Torso = Model(cook ? "Apron" : "Shirt " + kind, m => Body(m,kind,cook),default,parent:parent);
-            actor.Head = Model(cook ? "Miso" : "Guest " + kind,m => Head(m,kind,cook),V(0,1.29f,-.032f),parent:actor.Torso);
+            actor.Torso = Model(cook ? chefName + " apron" : "Shirt " + kind, m => Body(m,kind,cook),default,parent:parent);
+            actor.Head = Model(cook ? chefName : "Guest " + kind,m => Head(m,kind,cook),V(0,1.29f,-.032f),parent:actor.Torso);
             actor.Head.localRotation = Q(32);
             actor.HeadMesh = actor.Head.GetComponent<MeshFilter>();
             actor.CoatMesh = actor.Torso.GetComponent<MeshFilter>();
@@ -61,6 +63,7 @@ namespace DotyArcade.Games.PizzaPier
             if (tray)
             {
                 actor.Stack = Stack(parent,V(.722f,.675f,-.176f),.857f);
+                if (cook) actor.Cone = Model("Cone",Gelato,default,.989f,parent:parent);
                 actor.Cup = Model("Soda",Cup,V(-.566f,.583f,-.292f),.926f,parent:parent);
             }
             return actor;
@@ -85,6 +88,14 @@ namespace DotyArcade.Games.PizzaPier
                 bodies[i] = Cache("Shirt " + k,m => Body(m,k,false));
             }
             chef = MakeActor(0,true,1.078f,true);
+            if (game.Paired)
+            {
+                mate = MakeActor(7,true,1.078f,true);
+                secondMarker = Model("Partner ring",m => {
+                    m.Ring(Plum,0,0,0,.743f,.084f,30);
+                    m.Ring(Pink,0,.036f,0,.743f,.051f,30);
+                },default);
+            }
             waiter = MakeActor(1,false,.862f,true);
             paws = parts["Paws"];
             skates = Cache("Roller skates",m=>Foot(m,true));
@@ -94,7 +105,7 @@ namespace DotyArcade.Games.PizzaPier
             },default);
             for (int i = 0; i < queue.Length; i++) queue[i] = MakeActor(i+1,false,.80f,false);
             for (int i = 0; i < guests.Length; i++) guests[i] = MakeActor(i+4,false,.808f,false);
-            lastChef = S.Chef; lastPorter = S.Porter;
+            lastChef = S.Lead.Position; lastMate = S.Mate.Position; lastPorter = S.Porter;
         }
 
         static void Guest(Actor a, int kind, Mesh face, Mesh shirt)
@@ -117,31 +128,62 @@ namespace DotyArcade.Games.PizzaPier
             actor.Right.localPosition = turn*V(.184f,Mathf.Max(-wave,0)*.184f,.162f*wave);
             actor.Left.localRotation = actor.Right.localRotation = turn;
             if (actor.Stack == null) return;
-            float side = actor.Turn >= 0 ? -1 : 1;
-            actor.Stack.Root.localPosition = V(.729f*side,.662f+bob,-.248f);
+            if (Mathf.Abs(actor.Turn) > 8)
+                actor.Side = Mathf.MoveTowards(actor.Side, -Mathf.Sign(actor.Turn), reduced ? 2 : step*12);
+            float side = actor.Side;
+            actor.Stack.Root.localPosition = V(.729f*side,.662f+bob,-.248f-.69f*(1-side*side));
             actor.Stack.Root.localRotation = Q(0,actor.Stride*3,2.4f*wave);
             actor.Cup.localPosition = V(-.55f*side,.587f+bob,-.306f);
+            if (actor.Cone)
+                actor.Cone.localPosition = V((actor.Cup.gameObject.activeSelf ? -.94f : -.58f)*side,.641f+bob,-.277f);
         }
-        void AnimateActors(float clock, float dt)
+        void AnimateCook(Actor actor, Cook cook, Transform ring, ref Spot last, Vector3 point, float clock, float dt)
         {
             var shoe = S.Has(Plan.Wheels) ? skates : paws;
-            if (chef.Left.GetComponent<MeshFilter>().sharedMesh != shoe)
+            if (actor.Left.GetComponent<MeshFilter>().sharedMesh != shoe)
             {
-                chef.Left.GetComponent<MeshFilter>().sharedMesh = shoe;
-                chef.Right.GetComponent<MeshFilter>().sharedMesh = shoe;
+                actor.Left.GetComponent<MeshFilter>().sharedMesh = shoe;
+                actor.Right.GetComponent<MeshFilter>().sharedMesh = shoe;
             }
-            marker.localPosition = Place(S.Chef,.026f);
-            chef.Stack.Set(S.Hand);
-            Show(chef.Cup,S.Hand>0 && (S.Drinks>0 || S.Active(Boost.Soda)));
-            float speed = (S.Chef-lastChef).Length;
-            Pose(chef,Place(S.Chef,.038f),-S.Facing.X*(speed > 0 ? 57 : 22),clock,speed,dt);
-            lastChef = S.Chef;
+            ring.localPosition = point - V(0,.012f,0);
+            actor.Stack.Set(cook.Hand);
+            Show(actor.Cup,cook.Hand>0 && (cook.Drinks>0 || S.Active(Boost.Soda)));
+            Show(actor.Cone,cook.Scoops>0);
+            float speed = (cook.Position-last).Length;
+            Pose(actor,point,-cook.Facing.X*(speed > 0 ? 57 : 22),clock,speed,dt);
+            last = cook.Position;
+        }
+
+        // Spread overlapping figures slightly for legibility. Station reach stays in deck coordinates.
+        static Vector3 Separate(Vector3 from, Vector3 other, float gap, float amount)
+        {
+            Vector3 d = from-other;
+            d.y = 0;
+            float dist = d.magnitude;
+            if (dist >= gap) return Vector3.zero;
+            return (dist < .01f ? Vector3.back : d/dist) * ((gap-dist)*amount);
+        }
+
+        void AnimateActors(float clock, float dt)
+        {
+            var one = Place(S.Lead.Position,.038f);
+            var two = Place(S.Mate.Position,.038f);
+            if (game.Paired)
+            {
+                var apart = Separate(one,two,1.8f,.5f);
+                one += apart; two -= apart;
+                AnimateCook(mate,S.Mate,secondMarker,ref lastMate,two,clock,dt);
+            }
+            AnimateCook(chef,S.Lead,marker,ref lastChef,one,clock,dt);
             Show(waiter.Root,S.Has(Plan.Porter));
             if (S.Has(Plan.Porter))
             {
                 waiter.Stack.Set(S.StaffHand);
                 Show(waiter.Cup,false);
-                Pose(waiter,Place(S.Porter,.043f),S.StaffHand>0 ? -51 : 51,clock,(S.Porter-lastPorter).Length,dt);
+                var walk = Place(S.Porter,.043f);
+                walk += Separate(walk,one,1.54f,.9f);
+                if (game.Paired) walk += Separate(walk,two,1.54f,.9f);
+                Pose(waiter,walk,S.StaffHand>0 ? -51 : 51,clock,(S.Porter-lastPorter).Length,dt);
                 lastPorter = S.Porter;
             }
             int sale = S.Orders[0].Number;

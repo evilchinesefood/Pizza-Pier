@@ -39,14 +39,30 @@ Shader "PizzaPier/Lagoon"
                 half3 water = lerp(half3(.16,.84,.83),half3(.015,.53,.78),saturate((p.y+7)*.047+dist*.043));
                 water += half3(.015,.032,.019)*wave;
                 water = lerp(half3(.02,.37,.55),water,smoothstep(0,.8,dist));
-                water += .18 * (1-smoothstep(.008,.06,abs(dist-.32)));
+                // Broken foam curls beyond the pier's shadow and faint ripples further out.
+                float breakUp = saturate(.7 + .48*sin(p.x*3 + wave-.6*t) + .3*sin(p.y*6+t*.4));
+                water += (.067+.29*breakUp) * (1-smoothstep(.004,.086,abs(dist-.31-.046*wave)));
+                water += .12*breakUp*(1-smoothstep(.004,.036,abs(dist-.52-.082*wave)));
+                float tide = p.y*4.4 + wave*.77 + sin(.89*p.x + .43*t)*1.5 + .42*t;
+                float ray = tide + sin(p.x*1.91 - wave + t*.26);
+                water += half3(.041,.052,.040)*pow(saturate(sin(ray)),5);
                 float2 uv = p*float2(.82,2.55)+float2(.08*t+.14*wave, .13*sin(p.x*2+t*.7));
                 float seed = hash(floor(uv));
                 float2 d = frac(uv)-.5;
                 float glint = saturate(seed*1.6-.5+sin(t*1.2+seed*24)*.35);
                 float crest = 1-smoothstep(.022,.057,length(d*float2(.17,1.35)/(glint+.01)));
                 water += glint*crest*half3(.50,.34,.24);
-                water = lerp(water,water*half3(.62,.58,.87)+half3(.22,.025,.19),_Sun);
+                float2 spark = abs(d);
+                float flash = saturate((glint-.88)*8)*step(.73,seed);
+                float twinkle = saturate(1-min(spark.x*62+spark.y*3.3, spark.y*29+spark.x*6.1));
+                water = lerp(water,water*half3(.49,.58,.79)+half3(.20,.027,.224),_Sun);
+                water += .98*flash*twinkle;
+                // A lighthouse reflection sweeps over the water after the festival.
+                float2 offset = p - float2(-9.7,.71);
+                float reach = length(offset);
+                float beam = saturate(dot(offset,float2(sin(.91*t),cos(.91*t)))/(reach+.0001));
+                water += half3(.68,.44,.08)*pow(beam,36)*smoothstep(0,.22,_Sun)
+                    *saturate(1-reach*.123)*(.825+.175*sin(ray));
                 #ifndef UNITY_COLORSPACE_GAMMA
                 water = SRGBToLinear(water);
                 #endif

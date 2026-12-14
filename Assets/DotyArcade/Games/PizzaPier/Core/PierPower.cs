@@ -24,20 +24,26 @@ namespace DotyArcade.Games.PizzaPier
                 S.DropLife = 15 * Hz;
                 Emit(ActionKind.Drop, S.DropAt, S.DropAt, BoostName[(int)S.Drop]);
             }
-            if ((S.Chef - S.DropAt).Length <= .93f + gull * .65f)
+            var near = S.Lead;
+            if (Paired && (S.Mate.Position - S.DropAt).Length < (S.Lead.Position - S.DropAt).Length)
+                near = S.Mate;
+            if ((near.Position - S.DropAt).Length <= .93f + gull * .65f)
             {
                 int index = (int)S.Drop;
                 string label = BoostName[index];
                 if (S.Drop == Boost.Gold)
                 {
-                    int prize = 100 + 3 * S.CoinValue;
+                    int prize = 100 + 3 * S.CoinValue + 50 * S.Level(Plan.Prize);
                     S.Cash = Add(S.Cash, prize);
                     label += "  +" + prize;
                 }
-                else S.Power[index] = BoostSeconds[index] * Hz;
+                else S.Power[index] = S.BoostTime(index);
                 S.Collected = Add(S.Collected, 1);
-                Emit(ActionKind.Boost, S.DropAt, S.Chef, label, index);
+                Discover(near, PrizeIds[index], BoostName[index]);
+                Award("power-up", near.Seat);
+                Emit(ActionKind.Boost, S.DropAt, near.Position, label, index);
                 S.DropLife = 0;
+                saveDue = true;
             }
             else S.DropLife--;
             if (S.DropLife == 0)

@@ -65,25 +65,32 @@ internal static partial class Program
             Reject(PierSave.Write(invalid));
         }
         BadField(s => s.Cash = -1);
-        BadField(s => s.Chef = new Spot(float.NaN, 0));
+        BadField(s => s.Lead.Position = new Spot(float.NaN, 0));
         BadField(s => s.Porter = new Spot(0, PierState.EdgeZ + 1));
         BadField(s => s.Remainder = double.PositiveInfinity);
         BadField(s => s.Rank[0] = PizzaPierGame.Plans[0].Costs.Length + 1);
-        BadField(s => s.Hand = s.Capacity + 1);
+        BadField(s => s.Lead.Hand = s.Capacity + 1);
         BadField(s => s.Orders[0].Remaining = 1 + s.Orders[0].Size);
         BadField(s => s.Power[0] = 999999);
         BadField(s => s.Seed = 0);
         BadField(s => s.Page = (Page)99);
-        BadField(s => s.Chosen = 16);
+        BadField(s => s.Chosen = PizzaPierGame.Choices);
+        BadField(s => s.Lead.Scoops = 1);
+        BadField(s => s.Mate.Scoops = 1);
+        BadField(s => s.Desserts = 1);
+        BadField(s => s.Rank[(int)Plan.Ferris] = 1);
+        BadField(s => s.Rank[(int)Plan.Prize] = 1);
+        BadField(s => s.Page = Page.Parade);
+        BadField(s => s.Orders[3].Open(2));
         BadField(s => s.Challenge = Rush.Drinks);
         BadField(s => s.Page = Page.Festival);
-        BadField(s => s.RunTo = Stop.Counter);
-        BadField(s => { s.RunTo = Stop.Oven; s.Hand = s.Capacity; });
+        BadField(s => s.Lead.RunTo = Stop.Counter);
+        BadField(s => { s.Lead.RunTo = Stop.Oven; s.Lead.Hand = s.Capacity; });
         BadField(s =>
         {
             s.Rank[(int)Plan.Fizz] = 1;
-            s.RunTo = Stop.Fizz;
-            s.Hand = s.Drinks = 1;
+            s.Lead.RunTo = Stop.Fizz;
+            s.Lead.Hand = s.Lead.Drinks = 1;
         });
         g.Exit();
     }
@@ -94,7 +101,7 @@ internal static partial class Program
         var g = OpenPier(seat);
         Visit(g); Tap(g, A); Tap(g, X);
         var paused = g.CaptureCheckpoint();
-        Check(g.S.RunTo == Stop.Counter && g.S.DashLeft > 0, "interrupted during dash");
+        Check(g.S.Lead.RunTo == Stop.Counter && g.S.Lead.DashLeft > 0, "interrupted during dash");
         g.Pause();
         Tap(g, Y); Tap(g, X); Wait(g, 400);
         Check(g.Paused && paused.SequenceEqual(g.CaptureCheckpoint()), "paused progress");
@@ -163,7 +170,7 @@ internal static partial class Program
             Check(timeout > 0, "missing pickup");
             for (int i = 0; i < 240 && g.S.Drop != Boost.None; ++i)
             {
-                var dir = (g.S.DropAt - g.S.Chef).Unit;
+                var dir = (g.S.DropAt - g.S.Lead.Position).Unit;
                 g.Tick(new InputFrame { MoveX = dir.X, MoveY = dir.Z }, Dt);
             }
             Check(g.S.Collected == round && g.S.Drop == Boost.None && kinds.Count == round, "collect distinct pickups");
@@ -175,8 +182,8 @@ internal static partial class Program
         {
             var game = OpenPier(new Seat(), s =>
             {
-                s.Served = 2; s.Hand = 2; s.Chef = new Spot(-2, 0);
-                s.DropAt = s.Chef; s.Drop = boost; s.DropLife = 10;
+                s.Served = 2; s.Lead.Hand = 2; s.Lead.Position = new Spot(-2, 0);
+                s.DropAt = s.Lead.Position; s.Drop = boost; s.DropLife = 10;
                 if (boost == Boost.None) { s.DropLife = 0; s.NextDrop = 600; }
             });
             Wait(game, 1);
@@ -196,9 +203,9 @@ internal static partial class Program
             {
                 case Boost.Turbo: Check(bonus.S.Ticks < basic.S.Ticks, "speed boost"); break;
                 case Boost.Double: Check(bonus.S.Cash == 2 * basic.S.Cash, "double payout"); break;
-                case Boost.Infinite: Check(bonus.S.Hand == 2 && bonus.S.Served == 4, "unlimited stack"); break;
+                case Boost.Infinite: Check(bonus.S.Lead.Hand == 2 && bonus.S.Served == 4, "unlimited stack"); break;
                 case Boost.Soda: Check(bonus.S.Cash > basic.S.Cash && bonus.S.PaidDrinks == 2, "soda tips"); break;
-                case Boost.Toss: Check(bonus.S.Chef.X < 0 && bonus.S.Served == 4, "long-distance throw"); break;
+                case Boost.Toss: Check(bonus.S.Lead.Position.X < 0 && bonus.S.Served == 4, "long-distance throw"); break;
                 case Boost.Gold: Check(bonus.S.Cash > basic.S.Cash, "treasure"); break;
             }
             if (kind != Boost.Gold)
@@ -301,7 +308,7 @@ internal static partial class Program
             s.Challenge = Rush.Lunch;
             s.ChallengeLeft = 1;
             s.Score = PizzaPierGame.Races[0].Target - 2;
-            s.Served = 18; s.Hand = 2; s.Chef = PierState.At(Stop.Counter);
+            s.Served = 18; s.Lead.Hand = 2; s.Lead.Position = PierState.At(Stop.Counter);
         });
         int writes = seat.Writes;
         last.Tick(new InputFrame { A = true, MoveX = .3f }, 1f / 120);

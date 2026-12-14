@@ -45,14 +45,14 @@ internal static partial class Program
     {
         Tap(g, A);
         int left = 400;
-        while (g.S.RunTo != Stop.None && g.S.Page == Page.Deck && left-- > 0) g.Tick(default, Dt);
-        Check(left > 0, "assist stuck at " + g.S.RunTo);
+        while (g.S.Lead.RunTo != Stop.None && g.S.Page == Page.Deck && left-- > 0) g.Tick(default, Dt);
+        Check(left > 0, "assist stuck at " + g.S.Lead.RunTo);
     }
     static void Select(PizzaPierGame g, int index)
     {
         Tap(g, Y);
         Check(g.S.Page == Page.Plans, "open shop");
-        for (int i = 0; i < 4 && g.S.Chosen / 4 != index / 4; i++) Tap(g, new InputFrame { MoveX = 1 });
+        for (int i = 0; i < PizzaPierGame.Tabs.Length && g.S.Chosen / 4 != index / 4; i++) Tap(g, new InputFrame { MoveX = 1 });
         for (int i = 0; i < 4 && g.S.Chosen % 4 != index % 4; i++) Tap(g, new InputFrame { MoveY = -1 });
         Check(g.S.Chosen == index, "shop focus");
         Tap(g, A);
@@ -61,12 +61,15 @@ internal static partial class Program
     {
         EdgeCases();
         LibraryChecks();
+        LegacyChecks();
+        PairRules();
+        Boardwalk();
         var seat = new Seat();
         var g = new PizzaPierGame();
         g.Start(seat.Context());
         var first = g.CaptureCheckpoint();
         Check(seat.Writes == 0 && g.S.Cash == 0, "auto overwrite");
-        Visit(g); Check(g.S.Hand == 2, "first pickup");
+        Visit(g); Check(g.S.Lead.Hand == 2, "first pickup");
         Visit(g); Check(g.S.Cash == 24 && g.S.Served == 2, "first delivery");
         Select(g, (int)Plan.Tray); Check(g.S.Capacity == 3 && g.S.Cash == 0, "first build");
         Visit(g); Check(g.S.Active(Boost.Turbo), "first power-up");
@@ -83,7 +86,7 @@ internal static partial class Program
         }
         Check(g.Hud.Completed && g.S.Page == Page.Festival, "game completion");
         Tap(g, A); Check(g.S.Won && g.S.Page == Page.Deck, "free play");
-        Select(g, 12); Check(g.S.Challenge == Rush.Lunch, "start rush");
+        Select(g, PizzaPierGame.Plans.Length); Check(g.S.Challenge == Rush.Lunch, "start rush");
         Wait(g, 46 * 60); Check(g.S.Page == Page.Missed, "lose rush");
         Tap(g, A); Check(g.S.Challenge == Rush.Lunch && g.S.Score == 0, "restart rush");
         for (int i = 0; i < 60 && g.S.Page == Page.Deck; i++) Visit(g);

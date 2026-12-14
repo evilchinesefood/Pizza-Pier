@@ -9,8 +9,8 @@ namespace DotyArcade.Games.PizzaPier
             Navy = 0x183355, Red = 0xf34336, Tomato = 0xd8302a, Honey = 0xffb129, Gold = 0xffdc52,
             Wood = 0xba6634, Dark = 0x713927, Toast = 0xf09c47, Leaf = 0x3eb657,
             Pink = 0xff83a5, Plum = 0x712c69, Ink = 0x391f24, Cat = 0xff9632, Stripe = 0xe25815;
-        static readonly int[] Fur = { Cat, 0x293c59, Milk, 0xb86c45, White, 0xf06b20, 0x96c7ce };
-        static readonly int[] Shirt = { Sea, Red, 0xee588c, 0x71bf51, 0x8264d3, Sea, Honey };
+        static readonly int[] Fur = { Cat, 0x293c59, Milk, 0xb86c45, White, 0xf06b20, 0x96c7ce, 0xc5b4ff };
+        static readonly int[] Shirt = { Sea, Red, 0xee588c, 0x71bf51, 0x8264d3, Sea, Honey, 0xd84886 };
         public static void Pizza(PierMesh m)
         {
             m.Can(0xc4591c, 0,.072f,0,.548f,.128f,.59f,22);
@@ -50,7 +50,8 @@ namespace DotyArcade.Games.PizzaPier
         {
             int coat = Fur[kind];
             bool penguin = kind == 1, bunny = kind == 2, panda = kind == 4;
-            bool pointed = kind == 0 || kind == 5;
+            bool pointed = kind == 0 || kind == 5 || kind == 7;
+            int stripe = kind == 7 ? 0x7362bb : Stripe;
             for (int i = -1; i <= 1; i += 2)
             {
                 if (pointed)
@@ -75,13 +76,13 @@ namespace DotyArcade.Games.PizzaPier
                 for (int i = -1; i <= 1; i += 2)
                     m.Ball(Milk,i*.233f,-.069f,-.366f,.33f,.394f,.224f,14,Q(0,0,-i*7));
             }
-            if (kind == 0)
+            if (chef)
             {
                 for (int i = -1; i <= 1; i++)
-                    m.Ball(Stripe,.17f*i,.406f,-.331f,.054f,.144f,.104f,9,Q(-42,0,i*18));
+                    m.Ball(stripe,.17f*i,.406f,-.331f,.054f,.144f,.104f,9,Q(-42,0,i*18));
                 for (int i = -1; i <= 1; i += 2)
                     for (int j = 0; j < 2; j++)
-                        m.Ball(Stripe,.59f*i,.1f-j*.15f,-.252f,.046f,.05f,.15f,8,Q(12,-i*36,i*8));
+                        m.Ball(stripe,.59f*i,.1f-j*.15f,-.252f,.046f,.05f,.15f,8,Q(12,-i*36,i*8));
             }
             for (int i = -1; i <= 1; i += 2)
             {
@@ -104,7 +105,7 @@ namespace DotyArcade.Games.PizzaPier
                 for (int i = -1; i <= 1; i += 2)
                 {
                     m.Ball(Milk,i*.077f,-.129f,-.567f,.11f,.08f,.065f,10);
-                    if (kind == 0 || kind == 6)
+                    if (chef || kind == 6)
                         for (int j = 0; j < 2; j++)
                             m.Rod(Milk,V(i*.31f,-.151f-j*.066f,-.514f),V(i*.60f,-.12f-j*.116f,-.47f),.016f,6,.009f);
                 }
@@ -114,7 +115,7 @@ namespace DotyArcade.Games.PizzaPier
             {
                 m.Group(V(-.055f,.563f,.069f),Q(-12,0,8),1,p => {
                     p.Can(White,0,.059f,0,.316f,.254f,.37f);
-                    p.Ring(Milk,0,.07f,0,.346f,.031f);
+                    p.Ring(kind == 7 ? Pink : Milk,0,.07f,0,.346f,.031f);
                     for (int i = 0; i < 5; i++)
                     {
                         var a = Polar(i*1.2566f,.245f);
@@ -128,13 +129,13 @@ namespace DotyArcade.Games.PizzaPier
         {
             int color = Shirt[kind];
             m.Ball(color,0,.549f,0,.399f,.429f,.342f,14);
-            m.Ball(chef ? Marine : Milk,0,.532f,-.178f,.274f,.316f,.198f,12);
-            m.Ring(chef ? Red : color,0,.812f,0,.273f,.084f,14);
+            m.Ball(chef ? (kind == 7 ? Plum : Marine) : Milk,0,.532f,-.178f,.274f,.316f,.198f,12);
+            m.Ring(chef ? (kind == 7 ? Gold : Red) : color,0,.812f,0,.273f,.084f,14);
             if (chef)
             {
-                m.Bead(Tomato,V(-.111f,.797f,-.309f),.082f,10);
-                m.Ball(Red,-.155f,.714f,-.311f,.061f,.142f,.06f,9,Q(0,0,-35));
-                m.Box(Sea,0,.456f,-.363f,.303f,.146f,.035f,.017f);
+                m.Bead(kind == 7 ? Honey : Tomato,V(-.111f,.797f,-.309f),.082f,10);
+                m.Ball(kind == 7 ? Gold : Red,-.155f,.714f,-.311f,.061f,.142f,.06f,9,Q(0,0,-35));
+                m.Box(color,0,.456f,-.363f,.303f,.146f,.035f,.017f);
             }
             for (int i = -1; i <= 1; i += 2)
             {
@@ -147,7 +148,7 @@ namespace DotyArcade.Games.PizzaPier
                 for (int j = 1; j <= 6; j++)
                 {
                     var at = V(.13f*j,.314f+.012f*j*j,.305f+.035f*j);
-                    int paint = j == 6 ? Milk : j%2 == 0 ? Stripe : Cat;
+                    int paint = j == 6 ? Milk : j%2 == 0 ? (kind == 7 ? 0x7362bb : Stripe) : Fur[kind];
                     m.Rod(paint,before,at,.103f,8); m.Bead(paint,at,.103f,8); before = at;
                 }
             }

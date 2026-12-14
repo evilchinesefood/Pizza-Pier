@@ -44,7 +44,7 @@ internal static partial class Program
     }
     static void LibraryChecks()
     {
-        Check(PierIndex >= 0 && Catalog.Games[PierIndex].Schema == 1, "catalog registration");
+        Check(PierIndex >= 0 && Catalog.Games[PierIndex].Schema == 2 && Catalog.Games[PierIndex].SupportsPair, "catalog registration");
         string folder = Path.Combine(AppContext.BaseDirectory, "pier-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
@@ -100,7 +100,7 @@ internal static partial class Program
             var key = new SaveKey(ids[3], "pizza-pier");
             string broken;
             using (var store = new SaveStore(folder, Scope))
-                broken = store.Write(key, 1, new byte[] { 1, 2, 3 }).Current.Digest;
+                broken = store.Write(key, 2, new byte[] { 1, 2, 3 }).Current.Digest;
             using (var shell = Enter(folder, 3))
             {
                 bool invalid = false;
@@ -111,9 +111,9 @@ internal static partial class Program
             }
             using (var store = new SaveStore(folder, Scope))
             {
-                var read = store.Read(key, 1);
+                var read = store.Read(key, 2);
                 Check(read.Current.Digest == broken && read.Previous.Digest == digests[3], "preserve failed resume");
-                Check(store.Migrate(key, 2, (schema, copy) => new byte[] { 99 }).Success, "newer version setup");
+                Check(store.Migrate(key, 3, (schema, copy) => new byte[] { 99 }).Success, "newer version setup");
             }
             using (var shell = Enter(folder, 3))
             {

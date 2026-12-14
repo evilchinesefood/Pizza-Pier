@@ -27,7 +27,7 @@ namespace DotyArcade.Games.PizzaPier
 
     public sealed partial class PizzaPierGame
     {
-        internal static readonly string[] Tabs = { "Kitchen", "Crew", "Pier", "Races" };
+        internal static readonly string[] Tabs = { "Kitchen", "Crew", "Pier", "Boardwalk", "Races" };
         internal static readonly Blueprint[] Plans = {
             new Blueprint("Brick oven", "Bake faster and keep one more pizza ready on the rack.", 44, 240, 850),
             new Blueprint("Twin oven", "Add another pizza pickup spot in the back left. Upgrade for speed and space.", 125, 430, 1250),
@@ -40,7 +40,11 @@ namespace DotyArcade.Games.PizzaPier
             new Blueprint("Picnic deck", "Serve bigger orders at a seaside table. Upgrade for bigger parties and more coins.", 100, 460, 1550),
             new Blueprint("Boat dock", "Load pizza boats at the front of the pier. Upgrade to sail faster and earn more.", 350, 1120, 2600),
             new Blueprint("Bandstand", "Add live music. Each level lets your delivery streak grow two steps higher.", 280, 880, 1900),
-            new Blueprint("Lighthouse", "Light the bay and throw a pizza festival! Each level adds 2 coins per pizza.", 4200, 6800, 9500)
+            new Blueprint("Lighthouse", "Light the bay and throw a pizza festival! Each level adds 2 coins per pizza.", 4200, 6800, 9500),
+            new Blueprint("Gelato cart", "Visit the pink cart with pizzas for extra tips. Upgrade for 6 more coins per scoop.", 950, 2400, 4900),
+            new Blueprint("Balloon post", "Send pizza by air from the front left. Drinks boost the tips. Upgrade for bigger, faster flights.", 1400, 3200, 5800),
+            new Blueprint("Prize machine", "Add 4 seconds to every power-up and 50 coins to each treasure chest per level.", 1150, 2850, 5100),
+            new Blueprint("Ferris wheel", "Open the carnival! The wheel adds 25% to all sales per level and lights up the night.", 5800, 8900, 12200)
         };
         internal static readonly Challenge[] Races = {
             new Challenge("Lunch rush", "Serve 12 pizzas yourself", 12, 45, 180),
@@ -48,7 +52,8 @@ namespace DotyArcade.Games.PizzaPier
             new Challenge("Picnic party", "Finish 4 picnic orders", 4, 50, 425, Plan.Picnic),
             new Challenge("Regatta", "Send off 4 pizza boats", 4, 65, 700, Plan.Boat)
         };
-        internal const int LightGoal = 120, TableGoal = 5, BoatGoal = 3;
+        internal const int LightGoal = 120, TableGoal = 5, BoatGoal = 3, DessertGoal = 12, BalloonGoal = 4;
+        internal static int Choices => Plans.Length + Races.Length;
         internal int Price(int choice)
         {
             var list = Plans[choice].Costs;
@@ -61,6 +66,16 @@ namespace DotyArcade.Games.PizzaPier
             {
                 var race = Races[choice - Plans.Length];
                 return race.Needs != Plan.Oven && !S.Has(race.Needs) ? "Build the " + Plans[(int)race.Needs].Name : "";
+            }
+            if (choice >= (int)Plan.Gelato && !S.Won) return "Light the lighthouse";
+            if (choice == (int)Plan.Ferris)
+            {
+                if (!S.Has(Plan.Gelato)) return "Build the Gelato cart";
+                if (S.Desserts < DessertGoal) return $"Serve gelato  ·  {S.Desserts}/{DessertGoal}";
+                if (!S.Has(Plan.Balloon)) return "Build the Balloon post";
+                if (S.Orders[3].Number < BalloonGoal) return $"Send balloons  ·  {S.Orders[3].Number}/{BalloonGoal}";
+                if (!S.Has(Plan.Prize)) return "Build the Prize machine";
+                if (S.Medals < 4) return $"Win each race  ·  {S.Medals}/4";
             }
             if (choice != (int)Plan.Light) return "";
             if (!S.Has(Plan.Picnic)) return "Build the Picnic deck";
@@ -76,6 +91,15 @@ namespace DotyArcade.Games.PizzaPier
             get
             {
                 if (S.Served == 0 || S.Challenge != Rush.None) return -1;
+                if (S.Won)
+                {
+                    if (!S.Has(Plan.Gelato)) return (int)Plan.Gelato;
+                    if (!S.Has(Plan.Balloon)) return (int)Plan.Balloon;
+                    if (!S.Has(Plan.Prize)) return (int)Plan.Prize;
+                    if (!S.Has(Plan.Fizz)) return (int)Plan.Fizz;
+                    if (!S.Boardwalk && Requirement((int)Plan.Ferris) == "") return (int)Plan.Ferris;
+                    return -1;
+                }
                 if (!S.Has(Plan.Tray)) return (int)Plan.Tray;
                 if (!S.Has(Plan.Oven)) return (int)Plan.Oven;
                 if (!S.Has(Plan.Picnic)) return (int)Plan.Picnic;
@@ -93,6 +117,7 @@ namespace DotyArcade.Games.PizzaPier
                 if (ReadyGoal) return ShopTarget;
                 if (S.Won)
                 {
+                    if (ShopTarget >= 0) return ShopTarget;
                     for (int i = 0; i < Races.Length; i++)
                         if (S.BestTime[i] == 0 && Requirement(Plans.Length + i) == "") return Plans.Length + i;
                 }
@@ -123,16 +148,19 @@ namespace DotyArcade.Games.PizzaPier
                     var race = Races[(int)S.Challenge];
                     return $"{race.Name}   {S.Score}/{race.Target}   ·   {MinSec(S.ChallengeLeft)}s";
                 }
-                if (S.Served == 0) return S.Hand == 0 ? "Grab pizzas from the oven" : "Serve the first guest";
+                if (S.Served == 0) return S.Lead.Hand == 0 && (!Paired || S.Mate.Hand == 0) ? "Grab pizzas from the oven" : "Serve the first guest";
                 int goal = ShopTarget;
                 if (goal >= 0) return S.Cash >= Price(goal) ? "Build   " + Plans[goal].Name : Plans[goal].Name + "   ·   " + Price(goal) + " coins";
                 if (S.Orders[1].Number < TableGoal) return $"Finish picnic orders   {S.Orders[1].Number} / {TableGoal}";
                 if (S.Orders[2].Number < BoatGoal) return $"Load pizza boats   {S.Orders[2].Number} / {BoatGoal}";
                 if (S.Served < LightGoal) return $"Serve pizzas   {S.Served} / {LightGoal}";
+                if (!S.Won) return "Light the lighthouse";
+                if (S.Desserts < DessertGoal) return $"Serve gelato   {S.Desserts} / {DessertGoal}";
+                if (S.Orders[3].Number < BalloonGoal) return $"Launch balloons   {S.Orders[3].Number} / {BalloonGoal}";
                 if (S.Medals < 4) return $"Win races   {S.Medals} / 4";
                 int built = 0;
                 foreach (int level in S.Rank) built += level;
-                return built == 36 ? "Pier complete!   Free play" : $"Upgrade the pier   {built} / 36";
+                return built == Plans.Length * 3 ? "Pier complete!   Free play" : $"Upgrade the pier   {built} / {Plans.Length * 3}";
             }
         }
 
@@ -163,7 +191,7 @@ namespace DotyArcade.Games.PizzaPier
                 held = move;
                 if (move != 0)
                 {
-                    S.Chosen = ((S.Chosen / 4 + dx + 4) % 4) * 4 + (S.Chosen + dy + 4) % 4;
+                    S.Chosen = ((S.Chosen / 4 + dx + Tabs.Length) % Tabs.Length) * 4 + (S.Chosen + dy + 4) % 4;
                     S.Hint = 0;
                     context.Audio.Play(Cue.Move);
                 }
@@ -180,13 +208,17 @@ namespace DotyArcade.Games.PizzaPier
             S.Cash -= Price(i);
             S.Rank[i]++;
             S.Page = Page.Deck;
-            S.RunTo = Stop.None;
+            S.Lead.RunTo = Stop.None;
+            if (Paired) S.Mate.RunTo = Stop.None;
             var plan = (Plan)i;
             if (plan == Plan.Twin && S.Level(plan) == 1) S.Stock[1] = 3;
             if (plan == Plan.Picnic && S.Level(plan) == 1) S.Orders[1].Open(3);
             if (plan == Plan.Boat && S.Level(plan) == 1) S.Orders[2].Open(4);
             if (plan == Plan.Light && S.Level(plan) == 1) S.Page = Page.Festival;
-            Emit(S.Page == Page.Festival ? ActionKind.Win : ActionKind.Buy, S.Chef, S.Chef, Plans[i].Name + "  +" + S.Rank[i], i);
+            if (plan == Plan.Balloon && S.Level(plan) == 1) S.Orders[3].Open(2);
+            if (plan == Plan.Ferris && S.Level(plan) == 1) S.Page = Page.Parade;
+            RewardBuild(plan);
+            Emit(S.Page == Page.Festival || S.Page == Page.Parade ? ActionKind.Win : ActionKind.Buy, S.Lead.Position, S.Lead.Position, Plans[i].Name + "  +" + S.Rank[i], i);
             Checkpoint();
         }
 
@@ -195,8 +227,9 @@ namespace DotyArcade.Games.PizzaPier
             S.Challenge = race; S.Score = S.Prize = 0;
             S.ChallengeLeft = Races[(int)race].Limit;
             S.Page = Page.Deck;
-            S.RunTo = Stop.None;
-            Emit(ActionKind.Notice, S.Chef, S.Chef, Races[(int)race].Task);
+            S.Lead.RunTo = Stop.None;
+            if (Paired) S.Mate.RunTo = Stop.None;
+            Emit(ActionKind.Notice, S.Lead.Position, S.Lead.Position, Races[(int)race].Task);
             Checkpoint();
         }
         void RaceClock(bool advance = true)
@@ -208,17 +241,20 @@ namespace DotyArcade.Games.PizzaPier
             if (S.Score >= race.Target)
             {
                 int time = Math.Max(1, race.Limit - S.ChallengeLeft);
+                S.Score = race.Target;
                 S.Prize = race.Reward;
                 if (S.BestTime[id] == 0 || time < S.BestTime[id]) S.BestTime[id] = time;
                 S.Cash = Add(S.Cash, S.Prize);
                 S.Page = Page.Won;
-                Emit(ActionKind.Win, S.Chef, S.Chef, "+" + S.Prize);
+                TeamAward("race-day");
+                if (S.Medals == Races.Length) TeamAward("grand-tour");
+                Emit(ActionKind.Win, S.Lead.Position, S.Lead.Position, "+" + S.Prize);
                 saveDue = true;
             }
             else if (S.ChallengeLeft == 0)
             {
                 S.Page = Page.Missed;
-                Emit(ActionKind.Miss, S.Chef, S.Chef);
+                Emit(ActionKind.Miss, S.Lead.Position, S.Lead.Position);
                 saveDue = true;
             }
         }
