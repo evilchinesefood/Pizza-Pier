@@ -276,6 +276,7 @@ internal static partial class Program
         Check(book.Awards.Distinct().Count()==book.Awards.Count && book.Finds.Distinct().Count()==book.Finds.Count, "duplicate passport stamp");
         var cold = OpenPier(new Seat());
         cold.Restore(owner.Latest);
+        Check(PizzaPierGame.Preview(owner.Latest)=="24 patio seats · 5 servers","full business recap");
         Check(cold.S.Page==Page.Plans && cold.S.Rank.Sum()==112 && cold.S.Medals==4,"solo restore of final purchase");
         ClosePlans(cold);
         Visit(cold);

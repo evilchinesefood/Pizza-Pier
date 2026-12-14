@@ -117,9 +117,24 @@ namespace DotyArcade.Games.PizzaPier
                 if (plan>=Plan.SurfDining && plan<=Plan.SealDining)
                     banner=(2*next)+" seats   ·   "+(S.Seating+2*(next-level))+" across patios";
                 if (plan>=Plan.SurfTeam && plan<=Plan.SealTeam)
-                    banner="Service   ·   "+(next+S.Level(Plan.BakeCart))+" per trip";
+                {
+                    banner=(max ? "Tray" : "Next tray")+"   ·   "+(next+S.Level(Plan.BakeCart))+" per trip";
+                    if (level>0)
+                    {
+                        int j=plan-Plan.SurfTeam;
+                        var patio=Plans[(int)Plan.SurfDining+j].Name;
+                        int parties=S.Order(Stop.SurfDining+j).Number;
+                        body=$"{title} serves the {patio}. " + (max ? "Top speed!" : "Upgrade for faster trips.") +
+                             $"\nParties served here   ·   {parties:N0}";
+                    }
+                }
                 if (plan==Plan.BakeCart) banner=S.Hired+" / 4 patio servers";
-                if (plan==Plan.Tips) banner="+"+(15*next)+" per order";
+                if (plan==Plan.Tips)
+                {
+                    banner="+"+(15*next)+" per order";
+                    if (S.StaffPies>0)
+                        body=$"Earn 15 more per level on every finished order.\nPizzas sold by staff   ·   {S.StaffPies:N0}";
+                }
                 if (plan==Plan.Ads) banner=(10*next)+"% faster returns";
                 if (plan==Plan.Fireworks) banner="+"+(10*next)+"% on every sale";
                 action = max ? "Fully upgraded" : !enough ? "Need "+(price-S.Cash).ToString("N0")+" more coins" :

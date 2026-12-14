@@ -219,7 +219,10 @@ namespace DotyArcade.Games.PizzaPier
                 {
                     var seats=chairSamples[plan-Plan.SurfDining,k];
                     Show(seats,k<n);
-                    float zoom=n==1 ? 1.29f : n==2 ? 1.22f : 1.06f;
+                    // Angle a small party across the display so the front diner
+                    // leaves both faces and the pizzas on the table in view.
+                    float zoom=n==1 ? 1.44f : n==2 ? 1.28f : 1.06f;
+                    seats.localRotation=Q(0,n==1 ? -62 : n==2 ? -20 : -9);
                     seats.localPosition=V((k-(n-1)*.5f)*zoom*.96f,0,0);
                     seats.localScale=Vector3.one*zoom;
                 }

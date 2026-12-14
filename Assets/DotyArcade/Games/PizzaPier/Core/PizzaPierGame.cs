@@ -41,6 +41,11 @@ namespace DotyArcade.Games.PizzaPier
         public static string Preview(byte[] checkpoint)
         {
             var s = PierSave.Read(checkpoint);
+            if (s.Seating > 0)
+            {
+                int servers = s.Hired + (s.Has(Plan.Porter) ? 1 : 0);
+                return $"{s.Seating} patio seats · {servers} " + (servers == 1 ? "server" : "servers");
+            }
             if (s.ExpansionLevels > 0) return $"{s.ExpansionLevels}/12 expansions · {s.Served} pizzas";
             if (s.Boardwalk) return $"Carnival · {s.Served} pizzas";
             if (s.Won) return $"Lighthouse lit · {s.Medals}/4 races";

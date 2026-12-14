@@ -81,6 +81,9 @@ internal static partial class Program
                 Check(g.S.Seating==6*j+2*rank && g.S.Order(Stop.SurfDining+j).Size==2*rank,"wrong seats");
                 Select(g,(int)Plan.SurfTeam+j);
                 Check(g.S.Hired==j+1 && g.S.Batch(j)==rank,"server missing");
+                string servers=j==0 ? "1 server" : (j+1)+" servers";
+                Check(PizzaPierGame.Preview(owner.Latest)==$"{6*j+2*rank} patio seats · {servers}",
+                      "saved business preview does not match the tables and crew");
             }
         }
         for (int j=1;j<=3;j++)

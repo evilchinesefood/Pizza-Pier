@@ -302,7 +302,10 @@ namespace DotyArcade.Runtime
             yield return Tap(East); yield return Shot("fixture-free");
             yield return Tap(North); yield return Shot("fixture-boardwalk");
             yield return Tap(RightShoulder); yield return Shot("fixture-expand");
-            yield return Tap(RightShoulder,RightShoulder,RightShoulder,RightShoulder); yield return Shot("fixture-races");
+            yield return Tap(RightShoulder);
+            yield return new WaitForSecondsRealtime(.32f);
+            yield return Shot("fixture-two-seats");
+            yield return Tap(RightShoulder,RightShoulder,RightShoulder); yield return Shot("fixture-races");
             yield return Tap(East);
             s=PierSave.Read(Pier.CaptureCheckpoint());
             for(int i=0;i<s.Rank.Length;i++) s.Rank[i]=PizzaPierGame.Plans[i].Costs.Length;
@@ -313,7 +316,7 @@ namespace DotyArcade.Runtime
             for (int j=0;j<4;j++) s.Runners[j].Position=s.Site(Stop.SurfDining+j);
             s.Desserts=21; s.Lead.Hand=s.Lead.Scoops=s.Lead.Drinks=10; s.Lead.Position=new Spot(-.375f,-.16f);
             s.Drop=Boost.Gold; s.DropLife=900; s.DropAt=new Spot(2.98f,1.01f);
-            s.Collected=22;
+            s.Collected=22; s.StaffPies=1240;
             Pier.Restore(PierSave.Write(s));
             yield return new WaitForSecondsRealtime(1.17f); yield return Shot("fixture-carnival");
             if (Environment.GetEnvironmentVariable("PIZZA_PIER_RUN")=="gallery")
@@ -562,6 +565,18 @@ namespace DotyArcade.Runtime
             results.AppendLine($"MAXED {g.S.Served} pizzas, {g.S.Collected} boosts, {g.S.Desserts} gelatos, {g.S.Orders[3].Number} flights.");
             results.AppendLine("BOARDWALK "+trial.Report+" / "+trial.Frames+" frames / "+trial.BelowTarget+" over 33ms, includes captures.");
             yield return Frames(118); yield return Shot("20-complete");
+            var recap=PizzaPierGame.Preview(g.CaptureCheckpoint());
+            Require(recap=="24 patio seats · 5 servers" && g.S.StaffPies>0,"Missing business recap");
+            yield return Tap(SelectButton,LeftShoulder,DpadDown);
+            Require(g.S.Chosen==(int)Plan.Tips,"Expected Business sales");
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return Shot("20-staff-sales");
+            yield return Tap(LeftShoulder);
+            Require(g.S.Chosen==(int)Plan.SubTeam,"Expected Dock patio totals");
+            yield return new WaitForSecondsRealtime(.35f);
+            yield return Shot("20-staff-parties");
+            results.AppendLine($"BUSINESS {recap} · {g.S.StaffPies} crew pizzas · {g.S.Orders.Skip(8).Sum(o=>o.Number)} patio parties.");
+            yield return Tap(East);
             Highlight("complete",11); for (int j=0;j<9;j++) yield return RunOrder(true);
             yield return PierExit(index); yield return OpenPier(index);
             Require(Pier.S.Built==PizzaPierGame.TotalUpgrades && Pier.S.Medals==4,"Full pier did not resume.");
