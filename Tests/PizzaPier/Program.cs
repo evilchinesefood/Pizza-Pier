@@ -64,6 +64,8 @@ internal static partial class Program
         LegacyChecks();
         PairRules();
         Boardwalk();
+        foreach (int hz in new[] { 30, 59, 120 }) SharedBoardwalk(hz);
+        FamilyShell();
         var seat = new Seat();
         var g = new PizzaPierGame();
         g.Start(seat.Context());

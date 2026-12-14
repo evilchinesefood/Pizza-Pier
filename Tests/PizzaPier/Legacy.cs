@@ -35,6 +35,52 @@ internal static partial class Program
             var bad = bytes.ToArray(); bad[i] ^= 8;
             Reject(1, bad);
         }
+        foreach (var stage in new[] { "festival", "menu", "race", "miss", "win" })
+        {
+            var original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ppr1-" + stage + ".bin"));
+            var updated = def.Migrate(1, original);
+            var seat = new Seat();
+            var book = new PairBook();
+            var session = OpenPair(seat, book);
+            session.Restore(updated);
+            var s = session.S;
+            Check(!s.Boardwalk && s.Won && s.Served >= PizzaPierGame.LightGoal && s.Mate.Hand == 0 &&
+                  book.Reports == 0 && seat.Writes == 0 && session.CaptureCheckpoint().SequenceEqual(updated),
+                  "legacy state changed on restore " + stage);
+            Check(s.Chosen == (stage == "festival" ? (int)Plan.Light : PizzaPierGame.Plans.Length), "old tab mapping");
+            switch (stage)
+            {
+                case "festival":
+                    Check(s.Page == Page.Festival, "festival lost");
+                    Tap(session, A);
+                    Check(s.Page == Page.Deck && session.Recommended == (int)Plan.Gelato, "boardwalk locked");
+                    break;
+                case "menu":
+                    Check(s.Page == Page.Plans, "menu lost");
+                    Tap(session, A);
+                    Check(s.Page == Page.Deck && s.Challenge == Rush.Lunch && s.Score == 0, "wrong menu selection");
+                    break;
+                case "race":
+                    Check(s.Page == Page.Deck && s.Challenge == Rush.Lunch && s.ChallengeLeft == 2697 && s.Score == 1,
+                          "legacy clock or score");
+                    session.TickLocal(default, default, Dt);
+                    Check(s.ChallengeLeft == 2696, "shared clock ran twice");
+                    break;
+                case "miss":
+                    Check(s.Page == Page.Missed && s.Prize == 0, "failed race lost");
+                    Tap(session, A);
+                    Check(s.Challenge == Rush.Lunch && s.Score == 0 && s.ChallengeLeft > 0, "legacy retry");
+                    break;
+                case "win":
+                    int paid = s.Cash;
+                    Check(s.Page == Page.Won && s.Medals == 1 && s.Prize == 180, "prize lost");
+                    Tap(session, A);
+                    Check(s.Challenge == Rush.None && s.Page == Page.Deck && s.Cash == paid && book.Reports == 0,
+                          "paid twice or unlocked on restore");
+                    break;
+            }
+            session.Exit();
+        }
         string folder = Path.Combine(AppContext.BaseDirectory, "v1-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
@@ -53,6 +99,6 @@ internal static partial class Program
             Leave(fresh);
         }
         finally { Directory.Delete(folder, true); }
-        Console.WriteLine("PASS Real v1 mid-dash snapshot, strict migration, cold resume and retained original.");
+        Console.WriteLine("PASS Six original v1 snapshots, moved race cursor, victory and retry, cold resume and retained original.");
     }
 }

@@ -8,7 +8,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <None Update="Fixtures/ppr1-route.bin" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/ppr1-*.bin" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/DotyArcade/Core/**/*.cs" />
     <Compile Include="../../Assets/DotyArcade/Games/*/Core/**/*.cs" />
   </ItemGroup>

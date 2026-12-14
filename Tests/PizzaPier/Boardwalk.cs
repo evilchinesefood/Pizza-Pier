@@ -66,4 +66,62 @@ internal static partial class Program
             $"{g.S.Served} pizzas, {g.S.Desserts} gelatos, {g.S.Orders[3].Number} flights, {book.Awards.Count} solo awards, {book.Finds.Count} finds.");
         g.Exit();
     }
+
+    // Both seats follow the prompts from an empty slot. A partner can finish a race
+    // between host deliveries, even when the display refreshes between two fixed steps.
+    static void SharedBoardwalk(int fps)
+    {
+        var owner = new Seat();
+        var book = new PairBook();
+        var game = OpenPair(owner, book);
+        float frame = 1f / fps;
+        int medals = 0, purchases = 0;
+        void Press(InputFrame lead, InputFrame mate)
+        {
+            game.TickLocal(lead, mate, frame);
+            game.TickLocal(default, default, frame);
+        }
+        for (int trip = 0; trip < 3500 && game.S.Rank.Any(rank => rank < 3); ++trip)
+        {
+            var s = game.S;
+            int index = game.Recommended;
+            bool race = index >= PizzaPierGame.Plans.Length;
+            if (s.Challenge == Rush.None && (race || (game.Requirement(index) == "" && s.Cash >= game.Price(index))))
+            {
+                var time = s.Ticks;
+                Press(Y, Y);
+                Check(s.Chosen == index && s.Page == Page.Plans && time == s.Ticks, "crew planning pause");
+                Press(A, X);
+                if (race) Check(s.Challenge != Rush.None, "paired race didn't start");
+                else ++purchases;
+                if (s.Page == Page.Festival || s.Page == Page.Parade) Press(A, A);
+                Check(s.Page == Page.Deck, "paired shop stuck");
+                continue;
+            }
+            Press(A, A);
+            int limit = fps * 22;
+            while (s.Page == Page.Deck && (s.Lead.RunTo != Stop.None || s.Mate.RunTo != Stop.None) && limit-- > 0)
+                game.TickLocal(default, default, frame);
+            Check(limit > 0, "paired order stalled " + s.Lead.RunTo + " / " + s.Mate.RunTo);
+            if (s.Page == Page.Won)
+            {
+                Check(s.Medals == ++medals, "duplicate team medal");
+                Press(A, Y);
+            }
+            Check(s.Page == Page.Deck, "paired race missed " + s.Challenge);
+        }
+        Check(game.S.Boardwalk && game.S.Rank.Sum() == 48 && medals == 4 && purchases == 48,
+              "could not finish the pier together");
+        foreach (var key in new[] { "first-slice", "beacon", "race-day", "grand-tour", "carnival", "full-pier" })
+            Check(book.Awards.Contains((0, key)) && book.Awards.Contains((1, key)), "missing shared award " + key);
+        Check(book.Awards.Distinct().Count() == book.Awards.Count && book.Finds.Distinct().Count() == book.Finds.Count,
+              "repeated team events");
+        var solo = new PizzaPierGame();
+        solo.Start(owner.Context());
+        solo.Restore(owner.Latest);
+        Check(solo.S.Medals == 4 && solo.S.Rank.Sum() == 48 && solo.S.Served == game.S.Served, "last team save");
+        Console.WriteLine($"PASS New two-chef game at {fps} Hz to 48 upgrades, four medals and solo resume in {game.S.Ticks/60}s.");
+        solo.Exit();
+        game.Exit();
+    }
 }
