@@ -71,10 +71,31 @@ namespace DotyArcade.Games.PizzaPier
             return "";
         }
 
+        int ShopTarget
+        {
+            get
+            {
+                if (S.Served == 0 || S.Challenge != Rush.None) return -1;
+                if (!S.Has(Plan.Tray)) return (int)Plan.Tray;
+                if (!S.Has(Plan.Oven)) return (int)Plan.Oven;
+                if (!S.Has(Plan.Picnic)) return (int)Plan.Picnic;
+                if (S.Orders[1].Number >= TableGoal && !S.Has(Plan.Boat)) return (int)Plan.Boat;
+                if (!S.Won && S.Served >= LightGoal && Requirement((int)Plan.Light) == "") return (int)Plan.Light;
+                return -1;
+            }
+        }
+        internal bool ReadyGoal => ShopTarget >= 0 && S.Cash >= Price(ShopTarget);
+
         internal int Recommended
         {
             get
             {
+                if (ReadyGoal) return ShopTarget;
+                if (S.Won)
+                {
+                    for (int i = 0; i < Races.Length; i++)
+                        if (S.BestTime[i] == 0 && Requirement(Plans.Length + i) == "") return Plans.Length + i;
+                }
                 if (!S.Has(Plan.Tray)) return (int)Plan.Tray;
                 if (!S.Has(Plan.Oven)) return (int)Plan.Oven;
                 if (!S.Has(Plan.Picnic)) return (int)Plan.Picnic;
@@ -103,24 +124,16 @@ namespace DotyArcade.Games.PizzaPier
                     return $"{race.Name}   {S.Score}/{race.Target}   ·   {MinSec(S.ChallengeLeft)}s";
                 }
                 if (S.Served == 0) return S.Hand == 0 ? "Grab pizzas from the oven" : "Serve the first guest";
-                if (!S.Has(Plan.Tray)) return ShopGoal(Plan.Tray);
-                if (!S.Has(Plan.Oven)) return ShopGoal(Plan.Oven);
-                if (!S.Has(Plan.Picnic)) return ShopGoal(Plan.Picnic);
+                int goal = ShopTarget;
+                if (goal >= 0) return S.Cash >= Price(goal) ? "Build   " + Plans[goal].Name : Plans[goal].Name + "   ·   " + Price(goal) + " coins";
                 if (S.Orders[1].Number < TableGoal) return $"Finish picnic orders   {S.Orders[1].Number} / {TableGoal}";
-                if (!S.Has(Plan.Boat)) return ShopGoal(Plan.Boat);
                 if (S.Orders[2].Number < BoatGoal) return $"Load pizza boats   {S.Orders[2].Number} / {BoatGoal}";
                 if (S.Served < LightGoal) return $"Serve pizzas   {S.Served} / {LightGoal}";
-                if (!S.Won) return ShopGoal(Plan.Light);
                 if (S.Medals < 4) return $"Win races   {S.Medals} / 4";
                 int built = 0;
                 foreach (int level in S.Rank) built += level;
                 return built == 36 ? "Pier complete!   Free play" : $"Upgrade the pier   {built} / 36";
             }
-        }
-        string ShopGoal(Plan p)
-        {
-            int id = (int)p;
-            return Plans[id].Name + (S.Cash >= Price(id) ? "   ·   Ready to build!" : "   ·   " + Price(id) + " coins");
         }
 
         void Menu(InputFrame input, float seconds)

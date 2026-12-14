@@ -81,7 +81,7 @@ namespace DotyArcade.Games.PizzaPier
                 m.Can(Navy,j*.689f,1.642f,-.299f,.099f,.263f,-1,9);
                 if (j != 0) m.Group(V(j*.689f,1.053f,-.56f),Q(),.854f,Cup);
             }
-            m.Group(V(.158f,2.346f,.063f),Q(0,0,9),1.37f,Cup);
+            m.Group(V(.158f,2.346f,-.16f),Q(0,0,9),.861f,Cup);
         }
         public static void Picnic(PierMesh m)
         {
@@ -92,18 +92,18 @@ namespace DotyArcade.Games.PizzaPier
                 for(int j=-2;j<=2;j++)
                     if((i+j)%2==0 && i*i+j*j<7)
                         m.Box(0xff7c72,i*.339f,1.09f,j*.339f-.174f,.336f,.018f,.336f,.008f);
-            m.Can(Dark,0,1.338f,.741f,.062f,2.441f,-1,9);
+            m.Can(Dark,.48f,1.308f,.465f,.062f,2.273f,-1,9);
             for(int i=0;i<12;i++)
             {
                 var p = Polar(i*.523599f,1.15f);
                 var q = Polar((i+1)*.523599f,1.15f);
-                var a = V(0,2.236f,.741f);
+                var a = V(.48f,2.172f,.465f);
                 int shade = i%2 == 0 ? Sea : Milk;
                 m.Triangle(shade,a+V(0,.42f,0),a+q,a+p);
                 var pt = a+(p+q)/2;
                 m.Ball(shade,pt.x,pt.y,pt.z,.302f,.144f,.104f,8,Q(0,-15-i*30));
             }
-            m.Bead(Honey,V(0,2.667f,.741f),.105f);
+            m.Bead(Honey,V(.48f,2.611f,.465f),.105f);
         }
         public static void Dock(PierMesh m)
         {

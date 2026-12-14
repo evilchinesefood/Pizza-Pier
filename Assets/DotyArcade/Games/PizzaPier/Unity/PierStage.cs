@@ -98,7 +98,7 @@ namespace DotyArcade.Games.PizzaPier
         readonly Transform[] basil = new Transform[3];
         readonly Transform[] steam = new Transform[5];
         readonly Transform[] sails = new Transform[4];
-        readonly Vector3[] moored = { V(-10.04f,-.657f,3.764f), V(9.87f,-.69f,-4.69f),
+        readonly Vector3[] moored = { V(-10.04f,-.657f,5.41f), V(9.87f,-.69f,-4.69f),
             V(7.23f,-.65f,7.34f), V(-9.929f,-.64f,-3.511f) };
         Transform boat, gull, spinner;
         readonly Tray[] racks = new Tray[2];
@@ -107,7 +107,7 @@ namespace DotyArcade.Games.PizzaPier
         readonly Vector3[] badgePos = {
             V(-7.53f,.112f,-1.68f), V(-4.21f,.161f,3.321f), V(-7.21f,.056f,2.824f),
             V(0,.16f,3.321f), default, default, default, default, V(4.18f,.16f,3.321f),
-            V(1.75f,.15f,-3.415f), V(-4.067f,.062f,-4.301f), V(-8.14f,.084f,1.977f)
+            V(1.75f,.15f,-3.415f), V(-4.067f,.062f,-4.301f), V(-9.69f,.263f,.118f)
         };
 
         public void Build()
@@ -148,14 +148,14 @@ namespace DotyArcade.Games.PizzaPier
             racks[1] = Stack(root,rackPos[1],.821f);
             for(int i = 0; i < 3; i++)
                 basil[i] = Model("Basil",m=>Plant(m,true),V(-7.912f+i*.691f,.012f,3.56f+i%2*.762f),1.01f);
-            builds[(int)Plan.Fizz] = Model("Soda fountain",Fountain,V(0,.126f,4.294f));
-            builds[(int)Plan.Picnic] = Model("Party table",Picnic,V(4.18f,.13f,4.206f));
+            builds[(int)Plan.Fizz] = Model("Soda fountain",Fountain,V(0,.126f,4.047f),.914f);
+            builds[(int)Plan.Picnic] = Model("Party table",Picnic,V(4.18f,.13f,4.077f),.965f);
             builds[(int)Plan.Boat] = Model("Boat dock",Dock,V(1.75f,0,-3.963f));
             builds[(int)Plan.Band] = Model("Bandstand",Band,V(-4.05f,0,-3.605f),1.071f,-9);
-            builds[(int)Plan.Light] = Model("Lighthouse",Light,V(-8.38f,-.127f,2.82f),.83f,-13);
+            builds[(int)Plan.Light] = Model("Lighthouse",Light,V(-9.7f,-.47f,.709f),1.075f,-13);
             builds[(int)Plan.Gull] = gull = Model("Gull buddy",Bird,default,1.09f);
             boat = Model("Pizza express",Boat,V(1.75f,-.48f,-5.661f));
-            freight = Stack(boat,V(-.502f,.801f,0),.903f);
+            freight = Stack(boat,V(-.502f,.801f,0),.903f,6);
             for (int i = 0; i < 12; i++)
             {
                 var pt = badgePos[i];
@@ -167,8 +167,8 @@ namespace DotyArcade.Games.PizzaPier
                         m.Bead(Milk,V(-.037f,.061f,-.032f),.031f,6);
                     },pt+V((j-1)*.329f,0,0));
             }
-            for (int i = 0; i < 3; i++)
-                Shadow(builds[(int)new[]{Plan.Twin,Plan.Fizz,Plan.Picnic}[i]], V(.038f,.022f,-.041f),1.865f,1.241f);
+            foreach (var plan in new[] { Plan.Twin, Plan.Fizz, Plan.Picnic })
+                Shadow(builds[(int)plan],V(.038f,.022f,-.041f),1.865f,1.241f);
             spinner = Model("Prize base",m => {
                 m.Ring(Gold,0,0,0,.592f,.049f,26);
                 m.Ring(Milk,0,0,0,.47f,.033f,24);
@@ -189,7 +189,7 @@ namespace DotyArcade.Games.PizzaPier
             Sun = S.Won ? .45f + (game.Reduced ? 0 : .42f * Mathf.Cos(Time * .08f)) : 0;
             sea.SetFloat("_Clock",clock); sea.SetFloat("_Sun",Sun); clay.SetFloat("_Sun",Sun);
             for (int i = 0; i < sails.Length; i++)
-                sails[i].localPosition = moored[i] + V(.52f*Mathf.Sin(.33f*clock+2*i),.064f*Mathf.Sin(2.71f*clock+2*i),.242f*Mathf.Sin(.66f*clock+i));
+                sails[i].localPosition = moored[i] + V(.43f*Mathf.Sin(.33f*clock+2*i),.064f*Mathf.Sin(2.71f*clock+2*i),.242f*Mathf.Sin(.66f*clock+i));
             for (int i = 0; i < steam.Length; i++)
             {
                 float a = Mathf.Repeat(clock*.482f+i*.2f,1);
@@ -208,7 +208,7 @@ namespace DotyArcade.Games.PizzaPier
             Show(spinner,S.Drop != Boost.None);
             spinner.localPosition = Place(S.DropAt,.071f);
             spinner.localRotation = Q(0,clock*68);
-            gull.localPosition = Place(S.Chef,1.71f) + V(-1.201f+.236f*Mathf.Cos(clock*2),.168f*Mathf.Sin(clock*4),.741f);
+            gull.localPosition = Place(S.Chef,1.78f) + V(S.Chef.X > 0 ? -1.65f : 1.65f,.168f*Mathf.Sin(clock*4),1.038f);
             gull.localRotation = Q(0,-37,-8*Mathf.Sin(clock*7));
             var order = S.Orders[2];
             float arrival = Mathf.Clamp01((order.Cooldown - PierState.Hz)/60f);

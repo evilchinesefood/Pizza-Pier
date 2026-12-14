@@ -38,7 +38,9 @@ namespace DotyArcade.Games.PizzaPier
         public static string Preview(byte[] checkpoint)
         {
             var s = PierSave.Read(checkpoint);
-            return s.Won ? $"Lighthouse lit · {s.Medals}/4 races" : $"{s.Served} pies · {s.Cash} coins";
+            if (s.Won) return $"Lighthouse lit · {s.Medals}/4 races";
+            if (s.Served == 0) return s.Hand > 0 ? $"{s.Hand} on the tray" : "First order";
+            return $"{s.Served} pies · {s.Cash} coins";
         }
         public GameHud Hud => S == null ? default : new GameHud(Goal, S.Cash.ToString(), "A  " + Prompt, S.Won);
         void Checkpoint()
@@ -101,7 +103,7 @@ namespace DotyArcade.Games.PizzaPier
             {
                 if (S.Challenge != Rush.None)
                 {
-                    Emit(ActionKind.Notice, S.Chef, S.Chef, "Finish this race to build");
+                    Emit(ActionKind.Notice, S.Chef, S.Chef, Races[(int)S.Challenge].Task);
                     // A race must not stop its clock when the build button is pressed.
                 }
                 else
@@ -174,7 +176,11 @@ namespace DotyArcade.Games.PizzaPier
             bool dash = S.DashLeft > 0;
             var move = axis;
             if (dash) { S.DashLeft--; move = S.DashDir; }
-            else if (S.RunTo != Stop.None) move = (At(S.RunTo) - S.Chef).Unit;
+            else if (S.RunTo != Stop.None)
+            {
+                var path = At(S.RunTo) - S.Chef;
+                move = path.Length > Reach(S.RunTo, true) ? path.Unit : default;
+            }
             if (move.Length > 0) S.Facing = move.Unit;
             S.Chef = (S.Chef + move * ((dash ? 16.5f : S.Speed) / Hz)).OnDeck;
             PowerUps();
@@ -275,7 +281,7 @@ namespace DotyArcade.Games.PizzaPier
             if (S.StaffDelay > 0) { S.StaffDelay--; return; }
             bool loaded = S.StaffHand > 0;
             int oven = S.Has(Plan.Twin) && S.Stock[1] >= S.Stock[0] ? 1 : 0;
-            var target = At(loaded ? Stop.Counter : oven == 1 ? Stop.Twin : Stop.Oven) + new Spot(0, -.88f);
+            var target = At(loaded ? Stop.Counter : oven == 1 ? Stop.Twin : Stop.Oven) + new Spot(0, -1.41f);
             Spot diff = target - S.Porter;
             if (diff.Length > .2f)
             {
