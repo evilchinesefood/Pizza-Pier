@@ -1,0 +1,18 @@
+{
+  "id": "pizza-pier",
+  "title": "Pizza Pier",
+  "genre": "Tycoon",
+  "description": "Stack hot pizzas, race the gulls and grow a seaside pizza shop. Can you light the lighthouse?",
+  "cover": "PizzaPier/Cover",
+  "splash": "PizzaPier/Cover",
+  "scene": "Assets/DotyArcade/Games/PizzaPier/PizzaPier.unity",
+  "content": "1.0.0",
+  "players": [1, 1],
+  "schema": 1,
+  "api": 1,
+  "game": "DotyArcade.Games.PizzaPier.PizzaPierGame",
+  "view": "DotyArcade.Games.PizzaPier.PizzaPierView",
+  "preview": "DotyArcade.Games.PizzaPier.PizzaPierGame.Preview",
+  "music": "SaltAir",
+  "order": 40
+}
