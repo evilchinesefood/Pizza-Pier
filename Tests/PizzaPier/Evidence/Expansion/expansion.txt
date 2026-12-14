@@ -1,0 +1,34 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.2.0
+PREVIEW isolated desktop storage and disposable input / expansion
+PASS Library / 0
+PASS Playing / 0
+CAPTURE 01-tray
+CAPTURE 02-built
+PASS Pause / 0
+CAPTURE 03-original
+CAPTURE 04-west-plan
+CAPTURE 05-west-built
+CAPTURE 06-second-level
+CAPTURE 07-surf-shop
+CAPTURE 08-surfing
+CLIP west 263 frames
+CAPTURE 09-Sub
+CAPTURE 09-Palms
+CAPTURE 09-Seal
+CAPTURE 10-bigger
+CLIP grow 306 frames
+CAPTURE 11-deliveries
+CAPTURE 12-quiet
+CAPTURE 13-quiet-plans
+CLIP deliver 324 frames
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+CAPTURE 14-resume
+PASS Real earnings, animated repeated upgrades, owner pause, four destinations, expired hints and cold Plans resume.
+PASS Library / 1
+PASS Pizza Pier expansion
+RESULT PASS errors 0

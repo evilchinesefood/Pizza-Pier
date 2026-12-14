@@ -24,6 +24,16 @@ def read_samples(name):
         return array("h", f.readframes(f.getnframes()))
 
 
+def purchase_shot(folder, key, duration, index=0):
+    # Give each model one beat on the stand before the actual purchase.
+    # The real-time controller run can vary by a few frames on different Macs.
+    rows = (folder / "clips" / key / "times.txt").read_text().splitlines()
+    buys = [float(row.split()[0]) for row in rows if row.endswith(" Buy")]
+    if not buys:
+        raise ValueError(f"Missing purchase in {key}")
+    return folder, key, max(0.0, buys[index] - 60 / 100), duration
+
+
 def segment(folder, key, start, duration):
     base = folder / "clips" / key
     frames, cues = [], []
@@ -74,26 +84,52 @@ def mix(count, timeline, destination):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("boardwalk", type=Path, help="Passed boardwalk --clips artifact directory")
-    p.add_argument("coop", type=Path, help="Passed coop --clips artifact directory")
+    p.add_argument("second", type=Path, help="Passed coop --clips or expansion --clips directory")
     p.add_argument("output", type=Path)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--growth", action="store_true", help="Show purchases and expansion")
+    mode.add_argument("--service", action="store_true", help="Show deliveries and power-ups without menus")
     args = p.parse_args()
-    for folder, test in [(args.boardwalk,"boardwalk"), (args.coop,"coop")]:
+    partner = "expansion" if args.growth or args.service else "coop"
+    for folder, test in [(args.boardwalk, "boardwalk"), (args.second, partner)]:
         log = (folder / "trial.txt").read_text()
         if not log.rstrip().endswith("RESULT PASS errors 0") or f"PASS Pizza Pier {test}" not in log:
             raise ValueError("A passed game walkthrough is required.")
-    sequence = [
-        (args.boardwalk, "opening", 0, 7.2),
-        (args.coop, "tandem", 0, 1.2),
-        (args.coop, "partners", 0, 3.6),
-        (args.boardwalk, "kitchen", .45, 4.8),
-        (args.boardwalk, "flight", .5, 7.2),
-        (args.boardwalk, "carnival", .3, 7.2),
-        (args.boardwalk, "night", 0, 4.8),
-    ]
+    if args.service:
+        sequence = [
+            (args.boardwalk, "opening", 3.10, 3.6),
+            (args.boardwalk, "flight", .8, 3.0),
+            (args.second, "deliver", 6.59, 4.2),
+            (args.boardwalk, "complete", .03, 3.6),
+            (args.boardwalk, "night", 1.45, 4.8),
+        ]
+    elif args.growth:
+        # The timestamps are offsets into recorded gameplay. Cut on the 100 BPM score.
+        sequence = [
+            (args.boardwalk, "opening", 0, 2.4),
+            purchase_shot(args.second, "west", 5.4),
+            purchase_shot(args.second, "grow", 3.6, -1),
+            (args.second, "deliver", 3.7, 3.0),
+            purchase_shot(args.boardwalk, "SurfDining", 1.8),
+            purchase_shot(args.boardwalk, "SurfTeam", 4.2),
+            purchase_shot(args.boardwalk, "ten-pies", 1.8),
+            purchase_shot(args.boardwalk, "top-speed", 1.8),
+            (args.boardwalk, "night", .12, 4.8),
+        ]
+    else:
+        sequence = [
+            (args.boardwalk, "opening", 0, 7.2),
+            (args.second, "tandem", 0, 1.2),
+            (args.second, "partners", 0, 3.6),
+            (args.boardwalk, "kitchen", .45, 4.8),
+            (args.boardwalk, "flight", .5, 7.2),
+            (args.boardwalk, "carnival", .3, 7.2),
+            (args.boardwalk, "night", 0, 4.8),
+        ]
     frames, events = [], []
     for shot in sequence:
         images, cues = segment(*shot)
-        if shot[1] == "opening":
+        if shot[1] == "opening" and partner == "coop":
             # Hold the first real plan screen for one bar so the purchase can be read.
             # Shift effects past the held frame by exactly the same amount.
             purchase = next((t for t, fx in cues if fx == "build"), None)
@@ -104,7 +140,8 @@ def main():
                 cues = [(t + (hold/FPS if t >= at/FPS else 0), fx) for t, fx in cues]
         events.extend((t + len(frames)/FPS, fx) for t, fx in cues)
         frames.extend(images)
-    assert not args.output.exists()
+    if args.output.exists():
+        raise FileExistsError(args.output)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         audio = Path(tmp) / "score.wav"

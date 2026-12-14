@@ -1,0 +1,11 @@
+Quayside   76.80s  RMS 0.0880  peak 0.4679
+bake        0.51s  RMS 0.0810  peak 0.3523
+boost       0.64s  RMS 0.1030  peak 0.3839
+build       0.67s  RMS 0.1050  peak 0.4124
+collect     0.21s  RMS 0.0800  peak 0.3002
+combo       0.48s  RMS 0.0930  peak 0.3989
+dash        0.23s  RMS 0.0510  peak 0.1742
+miss        0.35s  RMS 0.0670  peak 0.1927
+serve       0.36s  RMS 0.0890  peak 0.3541
+win         1.75s  RMS 0.1170  peak 0.5356
+PASS 32 bars, loop seam, nine one-shots, level and trim checks

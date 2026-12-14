@@ -1,0 +1,203 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.2.0
+PREVIEW isolated desktop storage and disposable input / boardwalk
+PASS Library / 0
+PASS Playing / 0
+CAPTURE 01-first-order
+CAPTURE 02-carry
+CAPTURE 03-boost
+CAPTURE 04-build
+CAPTURE 05-turbo
+CLIP opening 222 frames
+UPGRADE Oven at 5 pies
+UPGRADE Picnic at 10 pies
+CAPTURE 06-picnic
+UPGRADE Basil at 14 pies
+UPGRADE Fizz at 20 pies
+UPGRADE Boat at 27 pies
+UPGRADE Porter at 32 pies
+UPGRADE Wheels at 32 pies
+CAPTURE 07-boat
+UPGRADE Twin at 36 pies
+UPGRADE Gull at 45 pies
+UPGRADE Band at 56 pies
+CAPTURE 08-crew
+CAPTURE 09-plans
+PASS Playing / 0
+CLIP kitchen 211 frames
+CAPTURE 10-lighthouse
+UPGRADE Light at 160 pies
+WON 160 player pies, 7 from Pip, 9 boosts, 16 picnics, 5 boats.
+CAPTURE 11-festival
+CAPTURE 12-free-play
+CAMPAIGN 2m 07s    57.6 fps    p95 17.5 ms    p99 33.3 ms / 7325 frames / 79 over 33ms, includes captures.
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+CAPTURE 13-resumed
+BUILD Gelato 1 at 188 pies
+CAPTURE 14-gelato
+BUILD Balloon 1 at 217 pies
+CAPTURE 15-post
+CAPTURE 16-air-mail
+CLIP flight 294 frames
+BUILD Prize 1 at 238 pies
+CAPTURE 17-prizes
+MEDAL Lunch in 634 ticks
+MEDAL Drinks in 929 ticks
+MEDAL Picnic in 879 ticks
+MEDAL Regatta in 1878 ticks
+BUILD Oven 2 at 342 pies
+BUILD Oven 3 at 342 pies
+BUILD Twin 2 at 342 pies
+BUILD Twin 3 at 342 pies
+BUILD Basil 2 at 342 pies
+BUILD Basil 3 at 342 pies
+BUILD Fizz 2 at 342 pies
+BUILD Ferris 1 at 423 pies
+CAPTURE 18-carnival
+CAPTURE 19-wheel
+CLIP carnival 248 frames
+BUILD Fizz 3 at 450 pies
+BUILD Tray 2 at 454 pies
+BUILD Tray 3 at 461 pies
+BUILD Wheels 2 at 464 pies
+BUILD Wheels 3 at 480 pies
+BUILD Porter 2 at 487 pies
+BUILD Porter 3 at 532 pies
+BUILD Gull 2 at 537 pies
+BUILD Gull 3 at 550 pies
+BUILD Picnic 2 at 557 pies
+BUILD Picnic 3 at 568 pies
+BUILD Boat 2 at 578 pies
+BUILD Boat 3 at 618 pies
+BUILD Band 2 at 628 pies
+BUILD Band 3 at 642 pies
+BUILD Light 2 at 699 pies
+BUILD Light 3 at 769 pies
+BUILD Gelato 2 at 790 pies
+BUILD Gelato 3 at 834 pies
+BUILD Balloon 2 at 846 pies
+BUILD Balloon 3 at 888 pies
+BUILD Prize 2 at 902 pies
+BUILD Prize 3 at 944 pies
+BUILD Ferris 2 at 1022 pies
+BUILD Ferris 3 at 1080 pies
+BUILD Surf 1 at 1083 pies
+CAPTURE 19-first-expansion
+BUILD Sub 1 at 1083 pies
+BUILD Palms 1 at 1086 pies
+BUILD Seal 1 at 1088 pies
+BUILD Surf 2 at 1090 pies
+CAPTURE built-SurfDining
+BUILD SurfDining 1 at 1093 pies
+CAPTURE 19-patio
+CLIP SurfDining 150 frames
+BUILD SubDining 1 at 1095 pies
+BUILD Sub 2 at 1102 pies
+BUILD PalmDining 1 at 1108 pies
+BUILD SealDining 1 at 1113 pies
+CAPTURE built-SurfTeam
+BUILD SurfTeam 1 at 1123 pies
+CAPTURE 19-bean
+CLIP SurfTeam 150 frames
+BUILD Tray 4 at 1126 pies
+BUILD SubTeam 1 at 1130 pies
+BUILD Wheels 4 at 1137 pies
+BUILD Palms 2 at 1147 pies
+BUILD PalmTeam 1 at 1152 pies
+BUILD SealTeam 1 at 1162 pies
+BUILD Seal 2 at 1167 pies
+BUILD Surf 3 at 1170 pies
+BUILD Tips 1 at 1178 pies
+BUILD SurfDining 2 at 1182 pies
+BUILD Oven 4 at 1190 pies
+BUILD SubDining 2 at 1198 pies
+CAPTURE built-BakeCart
+BUILD BakeCart 1 at 1205 pies
+CLIP BakeCart 149 frames
+BUILD Tray 5 at 1209 pies
+BUILD Twin 4 at 1213 pies
+BUILD Ads 1 at 1223 pies
+BUILD PalmDining 2 at 1236 pies
+BUILD Sub 3 at 1249 pies
+BUILD Wheels 5 at 1260 pies
+BUILD SealDining 2 at 1274 pies
+BUILD Palms 3 at 1297 pies
+BUILD SurfTeam 2 at 1304 pies
+BUILD Tray 6 at 1314 pies
+BUILD SubTeam 2 at 1326 pies
+BUILD Seal 3 at 1341 pies
+BUILD PalmTeam 2 at 1349 pies
+BUILD Wheels 6 at 1359 pies
+BUILD SurfDining 3 at 1370 pies
+BUILD SealTeam 2 at 1391 pies
+BUILD Oven 5 at 1412 pies
+BUILD SubDining 3 at 1433 pies
+BUILD Twin 5 at 1454 pies
+BUILD PalmDining 3 at 1470 pies
+BUILD Tips 2 at 1491 pies
+BUILD SealDining 3 at 1512 pies
+BUILD BakeCart 2 at 1521 pies
+BUILD Tray 7 at 1530 pies
+BUILD Wheels 7 at 1555 pies
+BUILD Ads 2 at 1587 pies
+BUILD SurfTeam 3 at 1619 pies
+BUILD SubTeam 3 at 1648 pies
+BUILD PalmTeam 3 at 1664 pies
+BUILD SealTeam 3 at 1677 pies
+BUILD Oven 6 at 1699 pies
+CAPTURE built-ten-pies
+BUILD Tray 8 at 1734 pies
+CLIP ten-pies 151 frames
+BUILD Twin 6 at 1770 pies
+BUILD Tips 3 at 1798 pies
+CAPTURE built-top-speed
+BUILD Wheels 8 at 1824 pies
+CLIP top-speed 151 frames
+BUILD BakeCart 3 at 1849 pies
+CAPTURE built-Fireworks
+BUILD Fireworks 1 at 1894 pies
+CAPTURE 19-fireworks
+CLIP Fireworks 150 frames
+CLIP show 331 frames
+BUILD Ads 3 at 1946 pies
+BUILD Fireworks 2 at 1999 pies
+BUILD Fireworks 3 at 2078 pies
+MAXED 2078 pizzas, 79 boosts, 824 gelatos, 47 flights.
+BOARDWALK 14m 52s    57.5 fps    p95 17.5 ms    p99 33.3 ms / 51333 frames / 748 over 33ms, includes captures.
+CAPTURE 20-complete
+CAPTURE 20-staff-sales
+CAPTURE 20-staff-parties
+BUSINESS 24 patio seats · 5 servers · 834 crew pizzas · 134 patio parties.
+CLIP complete 180 frames
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+CAPTURE 21-resumed
+PASS Library / 1
+PASS Passport / 0
+CAPTURE 22-finished-passport
+PASS Library / 1
+PASS Join / 0
+PASS Join / 0
+CLIP night 211 frames
+CAPTURE 23-night-shift
+PASS Pause / 0
+PASS Settings / 0
+CAPTURE 24-settings
+PASS Playing / 0
+CAPTURE 25-reduced-motion
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+PASS Completed pier from solo to pair and back with live music and reduced motion settings.
+PASS Library / 1
+TIMING opening  7137 frames  57.8 fps  5541 focused  p95 ms: interval 17.50  update 0.50  through end 2.25  gap 16.50  above 33ms 95 (inside 0, gap 15)
+TIMING lighthouse  10515 frames  57.0 fps  0 focused  p95 ms: interval 19.75  update 2.00  through end 5.75  gap 17.25  above 33ms 186 (inside 4, gap 29)
+TIMING carnival  39586 frames  57.6 fps  407 focused  p95 ms: interval 18.00  update 0.75  through end 3.50  gap 16.75  above 33ms 587 (inside 3, gap 125)
+TIMING paired  483 frames  41.9 fps  0 focused  p95 ms: interval 33.75  update 1.25  through end 4.00  gap 32.50  above 33ms 94 (inside 0, gap 2)
+PASS Pizza Pier boardwalk
+RESULT PASS errors 0

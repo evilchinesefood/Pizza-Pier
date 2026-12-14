@@ -1,4 +1,6 @@
-# Pizza Pier verification
+# Pizza Pier 1.1.0 verification
+
+[See the expansion screenshots and results for Pizza Pier 1.2.0](Expansion/README.md).
 
 [How to play](../README.md) · [Game files](../../../Assets/DotyArcade/Games/PizzaPier/) · [Cover and sound sources](../Art.md)
 

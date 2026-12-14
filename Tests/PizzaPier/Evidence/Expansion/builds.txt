@@ -1,0 +1,20 @@
+Ayers Arcade 0.6.0, Unity 6000.3.30f1, Pizza Pier 1.2.0
+Arcade host base 44d56e8. Game source on codex/pizza-pier 3b1e50f and in Pizza-Pier 4cecde4.
+Shared game folder Git tree 2773ef5823fca378c02b0f5ecabf2dcef4e5e760
+Isolated Arcade matched 87 files. SHA-256 of concatenated contents in lexical path order ad9bd1345b7c95e0ab60270da18e127f2e8b394e6ad09ff16ba694b1a995d6aa
+Standalone game matched 87 files. SHA-256 of concatenated contents in lexical path order ad9bd1345b7c95e0ab60270da18e127f2e8b394e6ad09ff16ba694b1a995d6aa
+Clean checkout matched 87 files. SHA-256 of concatenated contents in lexical path order ad9bd1345b7c95e0ab60270da18e127f2e8b394e6ad09ff16ba694b1a995d6aa
+Gameplay capture copy matched 87 files. SHA-256 of concatenated contents in lexical path order ad9bd1345b7c95e0ab60270da18e127f2e8b394e6ad09ff16ba694b1a995d6aa
+Integration test copy matched 87 files. SHA-256 of concatenated contents in lexical path order ad9bd1345b7c95e0ab60270da18e127f2e8b394e6ad09ff16ba694b1a995d6aa
+Both regenerated catalogs and EditorBuildSettings.asset were byte-identical in the four Arcade copies.
+
+Host validation    DOTY_VALIDATED 2 games, 3 scenes, URP, single shell, art and native import.
+Host Mac player    DOTY_BUILD_OK StandaloneOSX bytes 1594887469 warnings 0
+Private capture player    DOTY_BUILD_OK StandaloneOSX bytes 1594978084 warnings 0
+Private handoff player    DOTY_BUILD_OK StandaloneOSX bytes 1594888015 warnings 0
+Windows package    DOTY_BUILD_OK StandaloneWindows64 bytes 1430698333 warnings 0
+Integration checks    DOTY_BUILD_OK StandaloneOSX bytes 1594887943 warnings 0
+Handoff bundle com.dotyfamily.arcade.pizzapierpreview
+Checked managed game assembly Assembly-CSharp.dll. Optional walkthrough and recording hooks absent from the handoff.
+Windows package inspected offline. All eight Windows icon sizes verified. No Windows gameplay or hardware tests.
+No household save data, online service, physical TV or simulator was used in this round.

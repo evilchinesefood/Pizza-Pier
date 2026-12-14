@@ -1,0 +1,46 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / family
+PASS Players / 0
+PASS Library / 0
+Game pizza-pier
+PASS Library / 0
+CAPTURE 01-library
+PASS GrownUps / 0
+PASS Diagnostics / 0
+CAPTURE 02-parents
+PASS Rules / 0
+CAPTURE 03-reminders
+PASS Times / 2
+PASS Library / 1
+PASS Details / 0
+CAPTURE 04-details
+PASS Guide / 1
+CAPTURE 05-controls
+PASS Playing / 0
+PASS Break / 0
+CAPTURE 06-break
+PASS Break / 0
+PASS Pause / 0
+PASS Guide / 1
+PASS Pause / 0
+CAPTURE 07-pause
+PASS Handoff / 2
+CAPTURE 08-handoff
+PASS Pause / 0
+PASS Playing / 0
+PASS Handoff / 2
+CAPTURE 09-return
+PASS Playing / 0
+PASS Library / 1
+PASS Passport / 0
+CAPTURE 10-passport
+PASS Activity / 0
+CAPTURE 11-activity
+PASS Discoveries / 0
+CAPTURE 12-finds
+PASS Library / 1
+CAPTURE 12-favorite
+PASS Times / 2
+CAPTURE 13-playtime
+PASS Controller guide, two handoffs, passport, favorites, parent rules and local play history.
+Timer check used simulated game time. No timed hardware or performance test.
+RESULT PASS errors 0

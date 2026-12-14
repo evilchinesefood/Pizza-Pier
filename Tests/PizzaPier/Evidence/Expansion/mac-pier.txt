@@ -1,0 +1,39 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / pier
+PASS Players / 0
+PASS Library / 0
+PASS Library / 0
+MODULE pizza-pier / 1.2.0
+CAPTURE 01-library
+PASS Details / 0
+CAPTURE 02-pier
+PASS Guide / 1
+CAPTURE 03-controls
+PASS Playing / 0
+CAPTURE 04-counter
+PASS Playing / 0
+PASS 2 on the tray
+CAPTURE 05-loaded
+PASS Playing / 0
+PASS 2 pies · 24 coins
+CAPTURE 06-sale
+PASS Playing / 0
+CAPTURE 07-plans
+CAPTURE 07-plans-next
+PASS Playing / 0
+CAPTURE 07-deck-quiet
+PASS View opens Plans, bumpers switch tabs, B returns to the deck and hints expire.
+CAPTURE 08-turbo
+PASS Pause / 0
+CAPTURE 09-pause
+PASS Library / 1
+PASS Passport / 0
+CAPTURE 10-stamps
+PASS Discoveries / 0
+CAPTURE 11-finds
+PASS Library / 1
+CAPTURE 12-saved
+PASS Playing / 0
+CAPTURE 13-resumed
+PASS Library / 1
+PASS First delivery, Bigger tray, boost, pause, exact save, Passport, discoveries, resume and cleanup.
+RESULT PASS errors 0

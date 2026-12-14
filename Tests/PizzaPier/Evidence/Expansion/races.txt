@@ -1,0 +1,24 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.2.0
+PREVIEW isolated desktop storage and disposable input / races
+PASS Library / 0
+PASS Playing / 0
+CAPTURE 01-race-menu
+CAPTURE 02-lunch
+CAPTURE 03-timeout
+RACE Lunch won in 1107 ticks.
+CAPTURE 04-Lunch
+RACE Drinks won in 726 ticks.
+CAPTURE 05-Drinks
+RACE Picnic won in 1395 ticks.
+CAPTURE 06-Picnic
+RACE Regatta won in 2039 ticks.
+CAPTURE 07-Regatta
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+PASS Library / 1
+PASS Pizza Pier races
+RESULT PASS errors 0

@@ -1,0 +1,32 @@
+Offline reference host 44d56e8 with Pizza Pier 1.2.0
+Command    python3 Scripts/arcade.py test
+
+Original host tests
+Ran 9 tests in 0.244s
+Ran 10 tests in 0.087s
+PASS Campaign, failure, retry and victory. 115374 checks.
+ERROR: test_round_trip_and_replay_guards (__main__.Recovery)
+Ran 15 tests in 24.879s
+FAILED (errors=1)
+
+The Vault test opens a schema 3 slot with the literal 2.
+The separate player pier command needs B after buying the first tray.
+
+Disposable copy with the two test updates documented in Tests/PizzaPier/Host-Integration.md
+Ran 9 tests in 0.552s
+OK
+Ran 10 tests in 0.139s
+OK
+PASS Corruption, input, replay, Guest, all pickups, upgrade limits, four races and cleanup.
+PASS Six PPR1 and six PPR2 saves to PPR3, race rows, upgrade caps, idle runners, relay and rollback.
+PASS All 24 patio sequences solo and paired, 576 cold restores after shopping and four active servers with starter gear. First hire at 77-175s.
+PASS Empty solo kitchen through 112 tiers and four full-size races in 1660s. Harbor orders 81/74/85/77/34/31/29/39. 20 awards, 20 discoveries. Cold solo resume.
+PASS Empty pair kitchen through 112 tiers and four full-size races in 1358s. Harbor orders 62/60/67/63/30/27/26/35. 20 awards, 20 discoveries. Cold solo resume.
+PASS Campaign, failure, retry and victory. 115374 checks.
+PASS Guest isolation and unchanged snapshot bytes. Offline desktop rehearsal only.
+Ran 15 tests in 20.942s
+OK
+PASS 11 synthetic signing-metadata checks. No live signature tested.
+
+The updated optional Mac player pier walkthrough is recorded in mac-pier.txt.
+The complete suite used the same game files as the final Mac preview.

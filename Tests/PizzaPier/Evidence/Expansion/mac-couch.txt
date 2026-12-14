@@ -1,0 +1,46 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / couch
+PASS Players / 0
+PASS Library / 0
+Game pizza-pier
+PASS Library / 0
+PASS Details / 0
+CAPTURE 01-details
+PASS Guide / 1
+CAPTURE 02-guide
+PASS Join / 0
+CAPTURE 03-join
+PASS Join / 0
+CAPTURE 04-choose
+PASS Playing / 0
+CAPTURE 05-start
+CAPTURE 06-play
+PASS Playing / 0
+PASS Playing / 0
+CAPTURE 06-quiet
+PASS Pause / 0
+CAPTURE 07-paused
+PASS Playing / 0
+PASS Reconnect / 0
+CAPTURE 08-rejoin
+PASS Reconnect / 0
+PASS Pause / 0
+PASS Playing / 0
+PASS Reconnect / 0
+PASS Playing / 0
+PASS Reconnect / 0
+PASS Library / 1
+PASS Player 1 saved and left after a second partner disconnect.
+PASS Passport / 0
+CAPTURE 09-passport
+CAPTURE 09-trophy
+PASS Discoveries / 0
+CAPTURE 10-finds
+PASS Library / 1
+PASS Playing / 0
+PASS Players / 2
+PASS Library / 0
+PASS Library / 0
+PASS Passport / 0
+CAPTURE 11-partner
+PASS Two virtual gamepads, distinct profiles, partner pause, loss, reassignment, shared activity and host-only save.
+RESULT PASS errors 0

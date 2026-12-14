@@ -1,0 +1,83 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.2.0
+PREVIEW isolated desktop storage and disposable input / gallery
+PASS Library / 0
+PASS Playing / 0
+SYNTHETIC layout fixtures only.
+CAPTURE fixture-expanded
+CAPTURE fixture-light
+CAPTURE fixture-finish
+CAPTURE fixture-free
+CAPTURE fixture-boardwalk
+CAPTURE fixture-expand
+CAPTURE fixture-two-seats
+CAPTURE fixture-races
+CAPTURE fixture-carnival
+CAPTURE fixture-dock-labels
+CAPTURE sample-00
+CAPTURE sample-01
+CAPTURE sample-02
+CAPTURE sample-03
+CAPTURE sample-04
+CAPTURE sample-05
+CAPTURE sample-06
+CAPTURE sample-07
+CAPTURE sample-08
+CAPTURE sample-09
+CAPTURE sample-10
+CAPTURE sample-11
+CAPTURE sample-12
+CAPTURE sample-13
+CAPTURE sample-14
+CAPTURE sample-15
+CAPTURE sample-16
+CAPTURE sample-17
+CAPTURE sample-18
+CAPTURE sample-19
+CAPTURE sample-20
+CAPTURE sample-21
+CAPTURE sample-22
+CAPTURE sample-23
+CAPTURE sample-24
+CAPTURE sample-25
+CAPTURE sample-26
+CAPTURE sample-27
+CAPTURE sample-28
+CAPTURE sample-29
+CAPTURE sample-30
+CAPTURE sample-31
+CAPTURE sample-32
+CAPTURE sample-33
+CAPTURE sample-34
+CAPTURE sample-35
+CAPTURE layout-3
+CAPTURE layout-12
+CAPTURE layout-48
+CAPTURE layout-192
+CAPTURE layout-15
+CAPTURE layout-240
+CAPTURE layout-51
+CAPTURE layout-204
+CAPTURE purchase-Wheels
+CAPTURE purchase-SurfDining
+CAPTURE purchase-SurfTeam
+PASS All 32 models with reduced motion False. One open menu, correct spend, frozen clock and patio reveal.
+PASS Library / 1
+PASS Join / 0
+PASS Join / 0
+CAPTURE 23-night-shift
+PASS Pause / 0
+PASS Settings / 0
+CAPTURE 24-settings
+PASS Playing / 0
+CAPTURE 25-reduced-motion
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+PASS Completed pier from solo to pair and back with live music and reduced motion settings.
+PASS All 32 models with reduced motion True. One open menu, correct spend, frozen clock and patio reveal.
+PASS Library / 1
+PASS Pizza Pier gallery
+RESULT PASS errors 0

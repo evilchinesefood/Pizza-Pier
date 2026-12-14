@@ -1,0 +1,82 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.6.0 / smoke
+CAPTURE 00-start
+PASS Players / 0
+CAPTURE 01-players
+PASS Profile / 0
+CAPTURE 02-avatar
+PASS Profile / 1
+CAPTURE 02-queen
+PASS Profile / 2
+CAPTURE 02-skeleton
+PASS Profile / 11
+CAPTURE 02-royal
+PASS Profile / 20
+CAPTURE 03-friends
+PASS Players / 0
+PASS Profile / 6
+PASS Players / 2
+CAPTURE 03-thea
+PASS Library / 0
+CAPTURE 04-library
+PASS Details / 0
+CAPTURE 05-world
+PASS Playing / 0
+CAPTURE 06-modes
+CAPTURE 07-field
+CAPTURE 07-field-quiet
+CAPTURE 07-journal
+PASS Pause / 0
+PASS Playing / 0
+PASS View opens the Journal, LB/RB switch filters, B backs out and Start pauses.
+PASS Reconnect / 0
+CAPTURE 09-reconnect
+PASS Pause / 0
+CAPTURE 10-pause
+PASS Playing / 0
+PASS Reconnect / 0
+PASS Reconnect / 0
+PASS Playing / 0
+PASS Library / 0
+CAPTURE 11-continue
+PASS Confirm / 0
+CAPTURE 12-overwrite
+PASS Library / 0
+PASS Settings / 0
+CAPTURE 13-settings
+PASS Controls / 1
+CAPTURE 13-controls
+PASS Guide / 0
+CAPTURE 13-world-guide
+PASS Guide / 1
+CAPTURE 13-next-guide
+CAPTURE 13-hints-off
+PASS Settings / 0
+PASS GrownUps / 0
+PASS Diagnostics / 0
+CAPTURE 14-parent
+PASS FamilySaves / 0
+CAPTURE 14-saves
+PASS Diagnostics / 0
+PASS Recovery / 0
+CAPTURE 15-recovery
+PASS Confirm / 0
+CAPTURE 15-confirm
+PASS Recovery / 1
+PASS Diagnostics / 2
+PASS Diagnostics / 2
+PASS Family review, cancel, restore and undo through parent controls.
+PASS Library / 0
+PASS Confirm / 0
+CAPTURE 16-pending
+PASS Library / 0
+PASS Players / 1
+PASS Library / 0
+CAPTURE 17-guest
+PASS Library / 0
+PASS Players / 4
+PASS Library / 2
+CAPTURE 18-continue
+PASS Details / 0
+CAPTURE 19-resume
+PASS family library, assigned input, reconnect, suspend, guest, profile isolation and resume.
+RESULT PASS errors 0
