@@ -63,8 +63,73 @@ internal static partial class Program
         }
     }
 
+    // Spend only on destinations, seating and hires. The original oven and two-pizza
+    // tray must be enough to grow a crew, whichever side of the pier opens first.
+    static void EarlyHires()
+    {
+        var sides = Enumerable.Range(0,4);
+        var routes = from a in sides from b in sides from c in sides from d in sides
+                     let order = new[] {a,b,c,d}
+                     where order.Distinct().Count()==4 select order;
+        int runs=0, resumes=0, earliest=int.MaxValue, latest=0;
+        foreach (bool pair in new[] {false,true})
+        foreach (var route in routes)
+        {
+            var owner = new Seat();
+            var book = new PairBook();
+            PizzaPierGame Open() => pair ? OpenPair(owner,book) : OpenPier(owner);
+            var game = Open();
+            int spent=0;
+            foreach (int side in route)
+            {
+                foreach (var firstPlan in new[] {Plan.Surf,Plan.SurfDining,Plan.SurfTeam})
+                {
+                    int id=(int)firstPlan+side;
+                    int cost=game.Price(id);
+                    Check(game.Requirement(id)=="","blocked early purchase "+(Plan)id);
+                    int trips=0;
+                    while (game.S.Cash<cost && ++trips<=500) GuidedTrip(game);
+                    int cash=game.S.Cash;
+                    Select(game,id);
+                    Check(game.S.Rank[id]==1 && game.S.Cash==cash-cost,"failed early sale "+(Plan)id);
+                    spent+=cost;
+                    var expected=game.CaptureCheckpoint();
+                    game.Exit();
+                    game=Open();
+                    int reports=book.Reports, writes=owner.Writes;
+                    game.Restore(owner.Latest);
+                    Check(reports==book.Reports && writes==owner.Writes &&
+                          expected.SequenceEqual(game.CaptureCheckpoint()),"cold purchase restore "+(Plan)id);
+                    resumes++;
+                    ClosePlans(game);
+                }
+                if (game.S.Hired==1)
+                {
+                    int seconds=(int)(game.S.Ticks/Hz);
+                    earliest=Math.Min(earliest,seconds);
+                    latest=Math.Max(latest,seconds);
+                }
+            }
+            var s=game.S;
+            Check(s.Hired==4 && s.Seating==8 && s.Built==12 && spent==11670 && !s.Won && s.Capacity==2,
+                  "early hires depended on other upgrades");
+            int startingCash=s.Cash, startingSales=s.StaffPies;
+            var parties=s.Orders.Skip(8).Select(t=>t.Number).ToArray();
+            Wait(game,90*Hz);
+            Check(s.Cash>startingCash && s.StaffPies>startingSales &&
+                  s.Orders.Skip(8).Select((t,i)=>t.Number>parties[i]).All(served=>served),
+                  "an early server did not complete a party");
+            Check(PizzaPierGame.Preview(owner.Latest)=="8 patio seats · 4 servers","early crew recap");
+            game.Exit();
+            runs++;
+        }
+        Check(runs==48 && resumes==576,"incomplete opening routes");
+        Console.WriteLine($"PASS All 24 patio sequences solo and paired, {resumes} cold restores after shopping and four active servers with starter gear. First hire at {earliest}-{latest}s.");
+    }
+
     static void DiningChecks()
     {
+        EarlyHires();
         ServiceRoutes();
         Console.WriteLine("PASS Staff routes and autosaves over 144 five-minute shifts, and nearest delivery with Sky toss.");
         // No simulated player actions are needed for staff service. All stock for the

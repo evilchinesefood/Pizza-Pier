@@ -225,6 +225,16 @@ internal static partial class Program
         Console.WriteLine("PASS Four destination payouts, specialty bonuses, partial orders, departures and larger returning parties.");
     }
 
+    static void GuidedTrip(PizzaPierGame g)
+    {
+        var s = g.S;
+        g.TickLocal(A, g.Paired ? A : default, Dt);
+        int left = 22*Hz;
+        while (s.Page==Page.Deck && (s.Lead.RunTo!=Stop.None || (g.Paired && s.Mate.RunTo!=Stop.None)) && --left>0)
+            g.TickLocal(default,default,Dt);
+        Check(left>0,"stalled route "+s.Lead.RunTo+" / "+s.Mate.RunTo);
+    }
+
     // Buy the extensions early with actual sales and finish every timed event on the big floor.
     static void NewHarbor(bool paired)
     {
@@ -255,11 +265,7 @@ internal static partial class Program
                 }
                 continue;
             }
-            g.TickLocal(A,paired?A:default,Dt);
-            int left = 22*Hz;
-            while (s.Page==Page.Deck && (s.Lead.RunTo!=Stop.None || (paired && s.Mate.RunTo!=Stop.None)) && --left>0)
-                g.TickLocal(default,default,Dt);
-            Check(left>0,"stalled route "+s.Lead.RunTo+" / "+s.Mate.RunTo);
+            GuidedTrip(g);
             if (s.Page==Page.Won) Tap(g,new InputFrame { B=true });
             Check(s.Page==Page.Deck,$"missed race {s.Challenge}, score {s.Score}, pair {paired}");
         }
