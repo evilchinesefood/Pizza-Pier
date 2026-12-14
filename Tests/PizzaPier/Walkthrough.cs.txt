@@ -71,6 +71,7 @@ namespace DotyArcade.Runtime
             if (scenario=="family") yield return PierFamily(index);
             else yield return OpenPier(index);
             if (scenario=="coop") yield return PierControllers(index);
+            if (scenario=="expansion") yield return PierExpansion(index);
             if (scenario=="profile") yield return PierComparison();
             if (scenario=="gallery")
             {
@@ -152,17 +153,132 @@ namespace DotyArcade.Runtime
             }
         }
 
-        IEnumerator OrderPlan(int id, string capture=null)
+        IEnumerator OrderPlan(int id, string capture=null, bool stay=false, string clip=null)
         {
-            yield return Tap(North);
+            if (Pier.S.Page==PierPage.Deck) yield return Tap(North);
             Require(Pier.S.Page==PierPage.Plans,"Build input failed.");
             for(int i=0;i<PizzaPierGame.Tabs.Length && Pier.S.Chosen/4!=id/4;i++) yield return Tap(DpadRight);
             for(int i=0;i<4 && Pier.S.Chosen%4!=id%4;i++) yield return Tap(DpadDown);
             Require(Pier.S.Chosen==id,"Unable to select "+id);
             int level=id<PizzaPierGame.Plans.Length ? Pier.S.Rank[id] : 0;
+            long ticks=Pier.S.Ticks;
             if (capture!=null) yield return Shot(capture);
+            if (clip!=null)
+            {
+                Highlight(clip,5);
+                yield return new WaitForSecondsRealtime(.93f);
+            }
             yield return Tap(South);
             Require(id<PizzaPierGame.Plans.Length ? Pier.S.Rank[id]==level+1 : (int)Pier.S.Challenge==id-PizzaPierGame.Plans.Length,"Could not purchase "+id);
+            if (id>=PizzaPierGame.Plans.Length) yield break;
+            Require(Pier.S.Page==PierPage.Plans && Pier.S.Chosen==id && Pier.S.Ticks==ticks,"Purchase changed the menu or clock");
+            if (clip!=null)
+            {
+                yield return Shot("built-"+clip);
+                yield return new WaitForSecondsRealtime(1.26f);
+            }
+            if (!stay) yield return Tap(East);
+            if (clip!=null && !stay) yield return new WaitForSecondsRealtime(1.27f);
+        }
+
+        IEnumerator PierExpansion(int index)
+        {
+            yield return RunOrder();
+            yield return RunOrder();
+            yield return Tap(SelectButton);
+            Require(Pier.S.Chosen==(int)Plan.Tray && Pier.S.Page==PierPage.Plans,"View did not open Plans");
+            long initial=Pier.S.Ticks;
+            yield return OrderPlan((int)Plan.Tray,"01-tray",true);
+            yield return Shot("02-built");
+            var purchased=Pier.CaptureCheckpoint();
+            yield return Tap(StartButton); At(ShellPage.Pause);
+            yield return Frames(10);
+            Require(PierSave.Read(purchased).Ticks==initial && purchased.SequenceEqual(hub.Active.CaptureCheckpoint()),"Planning ran orders");
+            yield return Tap(South);
+            Require(Pier.S.Page==PierPage.Plans && Pier.S.Chosen==(int)Plan.Tray,"Pause lost selection");
+            yield return Tap(East);
+            yield return RunOrder();
+            Require(Pier.S.Active(Boost.Turbo),"Boost missing on the return trip");
+            foreach(var plan in new[]{Plan.Oven,Plan.Basil,Plan.Wheels,Plan.Picnic,Plan.Twin,Plan.Tray})
+            {
+                while (Pier.S.Cash<Pier.Price((int)plan)) yield return RunOrder(true);
+                yield return OrderPlan((int)plan);
+            }
+            while (Pier.S.Cash<2010) yield return RunOrder(true);
+            yield return Shot("03-original");
+            var s=Pier.S;
+            var camera=Camera.allCameras.Single();
+            float zoom=camera.orthographicSize;
+            int cash=s.Cash;
+            yield return Tap(SelectButton);
+            for (int i=0;i<PizzaPierGame.Tabs.Length && s.Chosen/4!=4;i++) yield return Tap(RightShoulder);
+            for (int i=0;i<4 && s.Chosen!=(int)Plan.Surf;i++) yield return Tap(DpadDown);
+            Require(s.Chosen==(int)Plan.Surf,"Cannot reach Expand tab");
+            yield return Shot("04-west-plan");
+            long ticks=s.Ticks;
+            Highlight("west",8.8f);
+            yield return new WaitForSecondsRealtime(.78f);
+            yield return Tap(South);
+            yield return new WaitForSecondsRealtime(.113f);
+            var surf=GameObject.Find("Surf preview").transform;
+            Require(s.Level(Plan.Surf)==1 && s.Chosen==(int)Plan.Surf && s.Ticks==ticks &&
+                    s.Page==PierPage.Plans && surf.localScale!=Vector3.one,"Surf shop did not animate in Plans");
+            yield return Shot("05-west-built");
+            yield return new WaitForSecondsRealtime(1.25f);
+            Require(surf.localScale==Vector3.one,"Surf shop never settled");
+            yield return Tap(South);
+            yield return new WaitForSecondsRealtime(.32f);
+            Require(s.Level(Plan.Surf)==2 && s.Cash==cash-780 && s.Chosen==(int)Plan.Surf &&
+                    s.Page==PierPage.Plans && s.Ticks==ticks && surf.localScale!=Vector3.one,"Second purchase lost focus");
+            yield return Shot("06-second-level");
+            yield return new WaitForSecondsRealtime(.8f);
+            yield return Tap(East);
+            yield return new WaitForSecondsRealtime(.38f);
+            var stand=GameObject.Find("Surf shop").transform;
+            Require(s.Page==PierPage.Deck && stand.localScale!=Vector3.one && stand.localPosition.x<-8.66f,"New building did not pop on deck");
+            yield return new WaitForSecondsRealtime(.85f);
+            Require(stand.localScale==Vector3.one && camera.orthographicSize>zoom,"Camera did not reveal the new shop");
+            yield return Shot("07-surf-shop");
+            for (int i=0;i<9 && s.Order(Stop.Surf).Number==0;i++) yield return RunOrder();
+            Require(s.Order(Stop.Surf).Number>0 && s.Lead.Position.X < -PierState.EdgeX,"Surf shop is unreachable");
+            yield return Shot("08-surfing");
+            while (s.Cash<1230) yield return RunOrder(true);
+            yield return Tap(SelectButton);
+            for (int i=0;i<PizzaPierGame.Tabs.Length && s.Chosen/4!=4;i++) yield return Tap(LeftShoulder);
+            for (int i=0;i<4 && s.Chosen!=(int)Plan.Sub;i++) yield return Tap(DpadDown);
+            ticks=s.Ticks;
+            Highlight("grow",10.5f);
+            foreach (var plan in new[]{Plan.Sub,Plan.Palms,Plan.Seal})
+            {
+                yield return new WaitForSecondsRealtime(.7f);
+                yield return OrderPlan((int)plan,null,true);
+                yield return Shot("09-"+plan);
+                yield return new WaitForSecondsRealtime(1.11f);
+            }
+            Require(s.Ticks==ticks && s.ExpansionLevels==5,"Time or coins lost in shopping spree");
+            yield return Tap(East);
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return Shot("10-bigger");
+            Highlight("deliver",12);
+            for (int i=0;i<32 && s.Orders.Skip(4).Take(4).Any(o=>o.Number==0);i++) yield return RunOrder(true);
+            Require(s.Orders.Skip(4).Take(4).All(o=>o.Number>0),"No deliveries to the new shops");
+            yield return Shot("11-deliveries");
+            hub.Step(Shell.ArcadeShell.HintMinutes*60,default);
+            yield return Frames(4);
+            Require(!hub.ShowButtonHints && !Pier.ShowButtonHints && string.IsNullOrEmpty(Pier.Hud.Prompt),"Hints did not expire");
+            yield return Shot("12-quiet");
+            yield return Tap(SelectButton,RightShoulder,LeftShoulder);
+            yield return Shot("13-quiet-plans");
+            int cursor=Pier.S.Chosen;
+            var saved=Pier.CaptureCheckpoint();
+            yield return PierExit(index);
+            Require(saved.SequenceEqual(hub.Slot(index).Current.Payload),"Wrong saved menu");
+            yield return OpenPier(index);
+            Require(Pier.S.ExpansionLevels==5 && Pier.S.Page==PierPage.Plans && Pier.S.Chosen==cursor &&
+                    saved.SequenceEqual(Pier.CaptureCheckpoint()),"Missing cold Plans snapshot");
+            yield return Tap(East);
+            yield return Shot("14-resume");
+            results.AppendLine("PASS Real earnings, animated repeated upgrades, owner pause, four destinations, expired hints and cold Plans resume.");
         }
 
         IEnumerator PierGallery()
@@ -181,19 +297,67 @@ namespace DotyArcade.Runtime
             Pier.Restore(PierSave.Write(s)); yield return Shot("fixture-expanded");
             yield return Tap(North); yield return Shot("fixture-light");
             yield return Tap(South); yield return Shot("fixture-finish");
-            yield return Tap(South); yield return Shot("fixture-free");
+            yield return Tap(East); yield return Shot("fixture-free");
             yield return Tap(North); yield return Shot("fixture-boardwalk");
-            yield return Tap(DpadRight); yield return Shot("fixture-races");
-            yield return Tap(North);
+            yield return Tap(RightShoulder); yield return Shot("fixture-expand");
+            yield return Tap(RightShoulder,RightShoulder,RightShoulder,RightShoulder); yield return Shot("fixture-races");
+            yield return Tap(East);
             s=PierSave.Read(Pier.CaptureCheckpoint());
-            for(int i=0;i<s.Rank.Length;i++) s.Rank[i]=3;
+            for(int i=0;i<s.Rank.Length;i++) s.Rank[i]=PizzaPierGame.Plans[i].Costs.Length;
+            s.Stock[0]=s.Stock[1]=11;
             for(int i=0;i<4;i++) s.BestTime[i]=1300;
             s.Orders[3].Open(4); s.Orders[3].Number=6;
-            s.Desserts=21; s.Lead.Scoops=5; s.Lead.Position=new Spot(-.375f,-.16f);
+            for (var stop=Stop.Surf;stop<=Stop.SealDining;stop++) s.Order(stop).Open(s.PartySize(stop));
+            for (int j=0;j<4;j++) s.Runners[j].Position=s.Site(Stop.SurfDining+j);
+            s.Desserts=21; s.Lead.Hand=s.Lead.Scoops=s.Lead.Drinks=10; s.Lead.Position=new Spot(-.375f,-.16f);
             s.Drop=Boost.Gold; s.DropLife=900; s.DropAt=new Spot(2.98f,1.01f);
             s.Collected=22;
             Pier.Restore(PierSave.Write(s));
-            yield return Frames(60); yield return Shot("fixture-carnival");
+            yield return new WaitForSecondsRealtime(1.17f); yield return Shot("fixture-carnival");
+            if (Environment.GetEnvironmentVariable("PIZZA_PIER_RUN")=="gallery")
+            {
+                var carnival=Pier.CaptureCheckpoint();
+                yield return Tap(SelectButton);
+                for (int tab=0;tab<PizzaPierGame.Tabs.Length;tab++)
+                {
+                    for (int row=0;row<4;row++)
+                    {
+                        int n=tab*4+row;
+                        for (int i=0;i<PizzaPierGame.Tabs.Length && Pier.S.Chosen/4!=tab;i++) yield return Tap(RightShoulder);
+                        for (int i=0;i<4 && Pier.S.Chosen!=n;i++) yield return Tap(DpadDown);
+                        yield return Shot("sample-"+n.ToString("D2"));
+                    }
+                }
+                yield return Tap(East);
+                foreach (int mask in new[] { 3, 12, 48, 192, 15, 240, 51, 204 })
+                {
+                    var layout=PierSave.Read(carnival);
+                    for (int j=0;j<4;j++)
+                    {
+                        int rank=(mask>>(j*2))&3;
+                        layout.Rank[PierState.StandardPlans+j]=rank;
+                        if (rank==0)
+                        {
+                            layout.Orders[4+j]=new Ticket();
+                            layout.Orders[8+j]=new Ticket();
+                            layout.Rank[(int)Plan.SurfDining+j]=layout.Rank[(int)Plan.SurfTeam+j]=0;
+                            layout.Runners[j]=new Server();
+                        }
+                    }
+                    // Resolve the guest and staff positions only after all four rails have moved.
+                    for (int j=0;j<4;j++)
+                        if (layout.Has(Plan.SurfTeam+j)) layout.Runners[j].Position=layout.Site(Stop.SurfDining+j);
+                    layout.Porter=layout.OnDeck(layout.Porter);
+                    layout.Rank[(int)Plan.Fireworks]=0;
+                    layout.Lead.Hand=layout.Lead.Drinks=layout.Lead.Scoops=0;
+                    layout.Lead.Position=layout.Center;
+                    Pier.Restore(PierSave.Write(layout));
+                    yield return new WaitForSecondsRealtime(.9f);
+                    yield return Shot("layout-"+mask);
+                }
+                Pier.Restore(carnival);
+                yield return new WaitForSecondsRealtime(1);
+            }
         }
 
         IEnumerator PierComparison()
@@ -241,7 +405,7 @@ namespace DotyArcade.Runtime
                 int id=g.Recommended;
                 if (g.Requirement(id)=="" && g.Price(id)<=g.S.Cash)
                 {
-                    yield return OrderPlan(id,id==(int)Plan.Light?"10-lighthouse":null);
+                    yield return OrderPlan(id,id==(int)Plan.Light?"10-lighthouse":null,id==(int)Plan.Light);
                     results.AppendLine("UPGRADE "+(Plan)id+" at "+g.S.Served+" pies");
                 }
                 else yield return RunOrder(stops%2==0);
@@ -251,17 +415,25 @@ namespace DotyArcade.Runtime
                 {
                     entire=true;
                     yield return Shot("08-crew");
-                    yield return Tap(North,DpadRight);
-                    yield return Shot("09-plans"); yield return Tap(North);
+                    yield return Tap(SelectButton);
+                    Require(g.S.Page==PierPage.Plans,"View did not open plans.");
+                    int chosen=g.S.Chosen;
+                    yield return Tap(RightShoulder);
+                    Require(g.S.Chosen==(chosen+4)%PizzaPierGame.Choices,"RB did not change tabs.");
+                    yield return Shot("09-plans");
+                    yield return Tap(LeftShoulder);
+                    Require(g.S.Chosen==chosen,"LB did not return to the original tab.");
+                    yield return Tap(East); At(ShellPage.Playing);
+                    Require(g.S.Page==PierPage.Deck,"B did not close plans.");
                     Highlight("kitchen",7);
                 }
             }
-            Require(g.S.Page==PierPage.Festival && g.Hud.Completed && g.S.Served>=PizzaPierGame.LightGoal &&
+            Require(g.S.Page==PierPage.Plans && g.S.Chosen==(int)Plan.Light && g.Hud.Completed && g.S.Served>=PizzaPierGame.LightGoal &&
                 g.S.Orders[2].Number>=PizzaPierGame.BoatGoal && g.S.Orders[1].Number>=PizzaPierGame.TableGoal &&
                 g.S.Collected>0 && g.S.StaffPies>0,"Campaign did not finish.");
             results.AppendLine($"WON {g.S.Served} player pies, {g.S.StaffPies} from Pip, {g.S.Collected} boosts, {g.S.Orders[1].Number} picnics, {g.S.Orders[2].Number} boats.");
             yield return Shot("11-festival");
-            yield return Tap(South); yield return Shot("12-free-play");
+            yield return Tap(East); yield return Shot("12-free-play");
             results.AppendLine("CAMPAIGN "+trial.Report+" / "+trial.Frames+" frames / "+trial.BelowTarget+" over 33ms, includes captures.");
             int served=g.S.Served;
             yield return PierExit(index);
@@ -276,7 +448,7 @@ namespace DotyArcade.Runtime
             var g=Pier;
             bool flight=false, carnival=false;
             int steps=0;
-            while(g.S.Rank.Any(n=>n<3) && ++steps<9000)
+            while(g.S.Built<PizzaPierGame.TotalUpgrades && ++steps<11000)
             {
                 int id=g.Recommended;
                 bool race=id>=PizzaPierGame.Plans.Length;
@@ -290,7 +462,15 @@ namespace DotyArcade.Runtime
                     }
                     continue;
                 }
-                yield return OrderPlan(id);
+                string clip=null;
+                if (!race)
+                {
+                    if (g.S.Rank[id]==0 && (id==(int)Plan.SurfDining || id==(int)Plan.SurfTeam ||
+                        id==(int)Plan.BakeCart || id==(int)Plan.Fireworks)) clip=((Plan)id).ToString();
+                    if (id==(int)Plan.Tray && g.S.Rank[id]==7) clip="ten-pies";
+                    if (id==(int)Plan.Wheels && g.S.Rank[id]==7) clip="top-speed";
+                }
+                yield return OrderPlan(id,null,id==(int)Plan.Ferris && g.S.Rank[id]==0,clip);
                 if (race)
                 {
                     for(int j=0;j<180 && g.S.Page==PierPage.Deck;j++) yield return RunOrder(j%2==0);
@@ -300,7 +480,16 @@ namespace DotyArcade.Runtime
                     continue;
                 }
                 results.AppendLine("BUILD "+(Plan)id+" "+g.S.Rank[id]+" at "+g.S.Served+" pies");
+                Debug.Log("Pizza Pier upgrade "+g.S.Built+" / "+PizzaPierGame.TotalUpgrades+" · "+(Plan)id+" · "+g.S.Ticks/60+" seconds");
                 if (g.S.Rank[id]!=1) continue;
+                if (id==(int)Plan.Surf) yield return Shot("19-first-expansion");
+                if (id==(int)Plan.SurfDining) yield return Shot("19-patio");
+                if (id==(int)Plan.SurfTeam) yield return Shot("19-bean");
+                if (id==(int)Plan.Fireworks)
+                {
+                    yield return Shot("19-fireworks");
+                    Highlight("show",11);
+                }
                 if (id==(int)Plan.Gelato) yield return Shot("14-gelato");
                 if (id==(int)Plan.Balloon)
                 {
@@ -310,22 +499,25 @@ namespace DotyArcade.Runtime
                 if (id==(int)Plan.Prize) yield return Shot("17-prizes");
                 if (id==(int)Plan.Ferris)
                 {
-                    Require(g.S.Page==PierPage.Parade,"No opening celebration");
+                    Require(g.S.Page==PierPage.Plans && g.S.Chosen==id,"No opening celebration");
                     carnival=true;
                     yield return Shot("18-carnival");
-                    yield return Tap(South);
+                    yield return Tap(East);
                     yield return Frames(95);
                     yield return Shot("19-wheel");
                     Highlight("carnival",10);
                 }
             }
+            Require(g.S.ExpansionLevels==12 && g.S.Orders.Skip(4).All(o=>o.Number>0),"Missing harbor service");
+            Require(g.S.Seating==24 && g.S.Hired==4 && g.S.Capacity==10 && g.S.Has(Plan.Fireworks),"Missing final seating or crew");
             Require(flight && carnival && g.S.Desserts>=PizzaPierGame.DessertGoal &&
-                g.S.Medals==4 && g.S.Rank.Sum()==48 && g.S.Page==PierPage.Deck,"Missing final upgrade");
+                g.S.Medals==4 && g.S.Built==PizzaPierGame.TotalUpgrades && g.S.Page==PierPage.Deck,"Missing final upgrade");
             results.AppendLine($"MAXED {g.S.Served} pizzas, {g.S.Collected} boosts, {g.S.Desserts} gelatos, {g.S.Orders[3].Number} flights.");
             results.AppendLine("BOARDWALK "+trial.Report+" / "+trial.Frames+" frames / "+trial.BelowTarget+" over 33ms, includes captures.");
             yield return Frames(118); yield return Shot("20-complete");
+            Highlight("complete",11); for (int j=0;j<9;j++) yield return RunOrder(true);
             yield return PierExit(index); yield return OpenPier(index);
-            Require(Pier.S.Rank.Sum()==48 && Pier.S.Medals==4,"Full pier did not resume.");
+            Require(Pier.S.Built==PizzaPierGame.TotalUpgrades && Pier.S.Medals==4,"Full pier did not resume.");
             yield return Shot("21-resumed");
             yield return CarnivalGuests(index);
         }

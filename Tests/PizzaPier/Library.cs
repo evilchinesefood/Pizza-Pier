@@ -34,7 +34,7 @@ internal static partial class Program
     }
     static void Leave(ArcadeShell shell)
     {
-        shell.Press(Command.Back); shell.Press(Command.Up); shell.Press(Command.A);
+        shell.Press(Command.Menu); shell.Press(Command.Up); shell.Press(Command.A);
         if (shell.Guest)
         {
             Check(shell.Question == Decision.LeaveGuest && shell.Focus == 0, "Guest confirmation");
@@ -44,7 +44,8 @@ internal static partial class Program
     }
     static void LibraryChecks()
     {
-        Check(PierIndex >= 0 && Catalog.Games[PierIndex].Schema == 2 && Catalog.Games[PierIndex].SupportsPair, "catalog registration");
+        Check(PierIndex >= 0 && Catalog.Games[PierIndex].Schema == 3 && Catalog.Games[PierIndex].SupportsPair, "catalog registration");
+        int currentSchema = Catalog.Games[PierIndex].Schema;
         string folder = Path.Combine(AppContext.BaseDirectory, "pier-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
@@ -78,8 +79,20 @@ internal static partial class Program
             using (var guest = Enter(folder, 4))
             {
                 var game = Mount(guest);
+                guest.Step(179, default);
+                guest.Press(Command.Menu);
+                guest.Step(30, default);
+                Check(game.Paused && game.ShowButtonHints, "paused time hid the controller hints");
+                guest.Press(Command.A);
+                guest.Step(1, default);
+                Check(!game.ShowButtonHints && game.Hud.Prompt == "", "controller hints remained after three minutes");
+                guest.Press(Command.Back);
+                Check(!game.Paused && guest.Screen == DotyArcade.Shell.Page.Playing, "Back became pause");
                 Visit(game); Visit(game); Select(game, (int)Plan.Tray);
+                var purchase = game.CaptureCheckpoint();
                 guest.Interrupt(true); guest.Interrupt(false); guest.Press(Command.A); guest.Press(Command.A);
+                Check(!game.Paused && purchase.SequenceEqual(game.CaptureCheckpoint()), "guest shopping changed on resume");
+                ClosePlans(game);
                 Leave(guest);
                 Check(guest.Guest && !guest.HasSave && guest.Latest < 0, "guest wrote data");
             }
@@ -100,7 +113,7 @@ internal static partial class Program
             var key = new SaveKey(ids[3], "pizza-pier");
             string broken;
             using (var store = new SaveStore(folder, Scope))
-                broken = store.Write(key, 2, new byte[] { 1, 2, 3 }).Current.Digest;
+                broken = store.Write(key, currentSchema, new byte[] { 1, 2, 3 }).Current.Digest;
             using (var shell = Enter(folder, 3))
             {
                 bool invalid = false;
@@ -111,9 +124,9 @@ internal static partial class Program
             }
             using (var store = new SaveStore(folder, Scope))
             {
-                var read = store.Read(key, 2);
+                var read = store.Read(key, currentSchema);
                 Check(read.Current.Digest == broken && read.Previous.Digest == digests[3], "preserve failed resume");
-                Check(store.Migrate(key, 3, (schema, copy) => new byte[] { 99 }).Success, "newer version setup");
+                Check(store.Migrate(key, currentSchema + 1, (schema, copy) => new byte[] { 99 }).Success, "newer version setup");
             }
             using (var shell = Enter(folder, 3))
             {

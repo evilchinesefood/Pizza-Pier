@@ -13,7 +13,7 @@ namespace DotyArcade.Games.PizzaPier
             public float Life, Duration, Arc, Scale, Spin;
         }
         readonly Flight[] pies = new Flight[10], coins = new Flight[16], bits = new Flight[48];
-        readonly Transform[] guide = new Transform[9], secondGuide = new Transform[9];
+        readonly Transform[] guide = new Transform[20], secondGuide = new Transform[20];
         int pieIndex, coinIndex, bitIndex;
         float burstClock;
         int sparkSequence;
@@ -64,17 +64,29 @@ namespace DotyArcade.Games.PizzaPier
             f.Scale = size; f.Spin = swirl;
             Show(f.Item,true);
         }
+        static Vector3 Destination(Stop stop)
+        {
+            switch (stop)
+            {
+                case Stop.SurfDining: return V(0,-.27f,-1.39f);
+                case Stop.SubDining: return V(0,-.27f,1.62f);
+                case Stop.PalmDining: return V(1.77f,-.27f,.56f);
+                case Stop.SealDining: return V(-1.77f,-.27f,-.22f);
+                case Stop.Boat: case Stop.Sub: return V(0,.12f,-2.39f);
+                case Stop.Balloon: return V(0,.07f,-2.04f);
+                case Stop.Picnic: case Stop.Surf: return V(0,.11f,1.52f);
+                case Stop.Palms: return V(-1.64f,.12f,0);
+                default: return V(1.646f,.173f,0);
+            }
+        }
         public void React(PierEvent e)
         {
-            if (game.Reduced) return;
-            if (e.Kind == ActionKind.Buy || (e.Kind == ActionKind.Win && (S.Page == Page.Festival || S.Page == Page.Parade)))
+            if (S.Page == Page.Plans && (e.Kind == ActionKind.Buy || e.Kind == ActionKind.Win))
             {
-                var site = builds[e.Count];
-                var pt = site && e.Count != (int)Plan.Gull ? site.localPosition : Place(S.Lead.Position);
-                for (int i=0;i<14;i++)
-                    Launch(bits[bitIndex++ % bits.Length],pt+V(0,.849f,0),pt+Polar(i*2.41f,1.8f),
-                           .67f+i*.024f,1.84f+(i%4)*.25f,1.1f,210+i*37);
+                Purchased(e.Count,e.Kind == ActionKind.Win);
+                return;
             }
+            if (game.Reduced) return;
             bool serve = e.Kind == ActionKind.Serve || e.Kind == ActionKind.Combo;
             if (e.Kind == ActionKind.Boost && S.Has(Plan.Gull))
             {
@@ -87,10 +99,7 @@ namespace DotyArcade.Games.PizzaPier
                 {
                     var from = Place(e.From,1.023f) + V(i*.03f,.16f*i,0);
                     var to = Place(e.To,1.07f);
-                    if (serve)
-                    {
-                        to += e.To.Z < -2 ? (e.To.X < 0 ? V(0,.07f,-2.04f) : V(0,.12f,-2.39f)) : e.To.Z > 2 ? V(0,.11f,1.52f) : V(1.646f,.173f,0);
-                    }
+                    if (serve) to += Destination(e.Destination);
                     else if (e.Kind == ActionKind.Take) from = rackPos[e.From.Z > 2 ? 1 : 0];
                     float distance = Vector3.Distance(from,to);
                     Launch(pies[pieIndex++ % pies.Length],from,to,.24f+i*.043f+.021f*distance,.87f+distance*.14f,.76f,0);
@@ -100,12 +109,12 @@ namespace DotyArcade.Games.PizzaPier
             {
                 int count = serve ? 4 : 8;
                 var origin = Place(e.To);
-                if (serve) origin += e.To.Z < -2 ? V(0,0,-1.86f) : e.To.Z > 2 ? V(0,0,1.33f) : V(1.49f,0,0);
+                if (serve) origin += Destination(e.Destination);
                 for (int i = 0; i < count; i++)
                     Launch(coins[coinIndex++ % coins.Length],origin+V(0,.799f,0),
                         origin+V(0,2.32f,0)+Polar(i*2.4f,.76f),.612f+.059f*i,.63f,.591f,210+i*29);
             }
-            int pops = e.Kind == ActionKind.Win ? 48 : e.Kind == ActionKind.Buy || e.Kind == ActionKind.Boost ? 24 :
+            int pops = e.Kind == ActionKind.Win ? 48 : e.Kind == ActionKind.Boost ? 24 :
                 e.Kind == ActionKind.Combo ? 11 : e.Kind == ActionKind.Dash ? 5 : 0;
             for (int i = 0; i < pops; i++)
             {
@@ -139,7 +148,7 @@ namespace DotyArcade.Games.PizzaPier
                 bool singing = !game.Reduced && S.Level(Plan.Band)>i && S.Combos>1;
                 Show(notes[i],singing);
                 if (!singing) continue;
-                notes[i].localPosition = V(-4.14f+.421f*Mathf.Sin(f*4.2f+i*3.25f),1.19f+1.56f*f,-3.33f);
+                notes[i].localPosition = V(-4.14f+.421f*Mathf.Sin(f*4.2f+i*3.25f),1.19f+1.56f*f,-3.33f-S.South);
                 notes[i].localScale = Vector3.one*(1.44f*Mathf.Sin(Mathf.PI*f));
             }
             if (game.Reduced) burstClock = 0;
@@ -166,11 +175,12 @@ namespace DotyArcade.Games.PizzaPier
         }
         void Path(Transform[] dots, Cook cook, float clock)
         {
-            var delta = PierState.At(game.Suggest(cook)) - cook.Position;
+            var delta = S.Site(game.Suggest(cook)) - cook.Position;
             float length = delta.Length;
+            float spacing = Mathf.Max(.618f,(length-1.15f)/dots.Length);
             for (int i = 0; i < dots.Length; i++)
             {
-                float t = 1.178f+(i+Mathf.Repeat(clock*1.89f,1))*.618f;
+                float t = 1.178f+(i+Mathf.Repeat(clock*1.89f,1))*spacing;
                 bool show = t < length-.62f && (S.Served < 8 || cook.RunTo != Stop.None);
                 Show(dots[i],show);
                 if (show) dots[i].localPosition = Place(cook.Position+delta.Unit*t,.066f);

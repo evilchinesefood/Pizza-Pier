@@ -2,17 +2,20 @@
   "id": "pizza-pier",
   "title": "Pizza Pier",
   "genre": "Tycoon",
-  "description": "Stack hot pizzas, race the gulls and grow a seaside pizza shop. Can you light the lighthouse?",
+  "description": "Expand your seaside pizza shop. Add dining patios, hire servers, deliver to a submarine and put on a fireworks show!",
   "cover": "PizzaPier/Cover",
   "splash": "PizzaPier/Cover",
   "scene": "Assets/DotyArcade/Games/PizzaPier/PizzaPier.unity",
-  "content": "1.1.0",
+  "content": "1.2.0",
   "players": [1, 2],
   "controls": {
     "move": "Move chef or choose a plan",
     "a": "Take a trip or confirm",
     "x": "Dash",
-    "y": "Build or go back / P2 pass"
+    "y": "Build or go back / P2 pass",
+    "b": "Back to pier",
+    "select": "Plans or race goal (1P)",
+    "bumpers": "Plan tabs (1P)"
   },
   "achievements": [
     {"id":"first-slice","title":"First slice","description":"Serve your first pizza.","kind":"sticker"},
@@ -29,9 +32,15 @@
     {"id":"sweet-tooth","title":"Sweet tooth","description":"Serve gelato with a pizza.","kind":"sticker"},
     {"id":"air-mail","title":"Air mail","description":"Send a pizza delivery up in a balloon.","kind":"sticker"},
     {"id":"carnival","title":"Carnival night","description":"Open or upgrade the Ferris wheel on the boardwalk.","kind":"trophy"},
-    {"id":"full-pier","title":"Pier of the year","description":"Upgrade every plan to its top level.","kind":"trophy"}
+    {"id":"full-pier","title":"Pier of the year","description":"Reach level 3 on all 16 original plans.","kind":"trophy"},
+    {"id":"landmark","title":"Room to grow","description":"Buy your first pier expansion.","kind":"sticker"},
+    {"id":"harbor-master","title":"Harbor master","description":"Buy all 12 levels on the Expand tab.","kind":"trophy"},
+    {"id":"dining-room","title":"Table for two","description":"Open a dining patio.","kind":"sticker"},
+    {"id":"dream-team","title":"Dream team","description":"Hire a server for every patio.","kind":"trophy"},
+    {"id":"fireworks","title":"Light up the sky","description":"Put on a fireworks show in the bay.","kind":"trophy"},
+    {"id":"empire","title":"Pizza empire","description":"Finish every upgrade on the pier.","kind":"trophy"}
   ],
-  "schema": 2,
+  "schema": 3,
   "migrate": "DotyArcade.Games.PizzaPier.PizzaPierGame.Migrate",
   "api": 1,
   "game": "DotyArcade.Games.PizzaPier.PizzaPierGame",

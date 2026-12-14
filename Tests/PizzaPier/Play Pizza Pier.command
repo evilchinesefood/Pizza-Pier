@@ -5,7 +5,7 @@ set -eu
 here=${0:A:h}
 app="$here/Ayers Arcade.app"
 if [[ ! -d "$app" ]]; then
-    app="$here/../../Builds/PizzaPier-Preview/Ayers Arcade.app"
+    app="$here/../../Builds/PizzaPier-Expansion/Ayers Arcade.app"
 fi
 info="$app/Contents/Info.plist"
 if [[ ! -f "$info" ]] || [[ "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$info")" != com.dotyfamily.arcade.pizzapierpreview ]]; then
@@ -33,6 +33,6 @@ print "$output"
     -screen-fullscreen 0 -screen-width 1440 -screen-height 810 \
     -logFile "$root/Logs/pier-shortcut-$token.log" \
     -dotyTest module -dotyOutput "$output" -dotyUpdateId "$token" -dotyGame pizza-pier
-grep -F 'MODULE pizza-pier / 1.1.0' "$output/trial.txt"
+grep -F 'MODULE pizza-pier / 1.2.0' "$output/trial.txt"
 grep -F 'PASS Module entry' "$output/trial.txt"
 grep -F 'RESULT PASS errors 0' "$output/trial.txt"

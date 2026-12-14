@@ -7,93 +7,162 @@ namespace DotyArcade.Games.PizzaPier
     {
         // Long planks, staggered butt joints, a darker fascia, rails and mooring bolts
         // are baked into one mesh. The open strip in the middle is the chef's entire path.
-        public static void Deck(PierMesh m)
+        public static void Deck(PierMesh m, PierState s)
         {
             int[] maples = { 0xffce88, 0xffd693, 0xffdb9d, 0xffcf8e, 0xffd599, 0xffd08b };
-            m.Box(Wood,0,-.37f,.55f,17.45f,.63f,10.32f,.12f);
-            for (int row = 0; row < 16; row++)
+            float w = s.West, e = s.East, n = s.North, f = s.South, cx = s.Center.X, cz = s.Center.Z;
+            float width = 17.45f + w + e, depth = 10.32f + n + f;
+            m.Box(Wood,cx,-.37f,.55f+cz,width,.63f,depth,.12f);
+            int rows = 16 + Mathf.RoundToInt((n+f)/.64f);
+            for (int row = 0; row < rows; row++)
             {
-                float z = -4.26f + row * .64f;
-                float start = -8.66f;
-                for (int col = 0; start < 8.63f; col++)
+                float z = -4.26f-f + row*.64f;
+                float start = -8.66f-w, end = 8.66f+e;
+                for (int col = 0; start < end-.02f; col++)
                 {
-                    float len = Mathf.Min(col == 0 && row%2 == 0 ? 2.89f : 5.78f, 8.66f-start);
-                    m.Box(maples[(row * 7 + col * 3 + row / 2) % maples.Length],
+                    float len = col == 0 && row%2 == 0 ? 2.89f : 5.78f;
+                    if (end-start < len+.54f) len = end-start;
+                    m.Box(maples[(row*7 + col*3 + row/2) % maples.Length],
                           start + len/2,-.109f,z,len-.014f,.217f,.632f,.022f,default,1);
                     for (int j = 0; j < 2; j++)
                         m.Can(0xd99959,start+.12f,.001f,z+.32f*j-.16f,.026f,.008f,-1,6);
                     start += len;
                 }
             }
-            for (int i = -8; i <= 8; i++)
+            int stripes = 17 + 2*Mathf.RoundToInt((w+e)/2);
+            float stripe = (width-.45f)/stripes;
+            for (int i = 0; i < stripes; i++)
             {
-                m.Box(i % 2 == 0 ? Red : Milk,i,-.338f,-4.637f,.992f,.472f,.167f,.045f);
-                m.Box(Toast,i,-.036f,-4.665f,1.002f,.127f,.192f,.046f);
+                float x = cx + (i-stripes/2)*stripe;
+                m.Box(i % 2 == 0 ? Red : Milk,x,-.338f,-4.637f-f,stripe-.008f,.472f,.167f,.045f);
+                m.Box(Toast,x,-.036f,-4.665f-f,stripe+.002f,.127f,.192f,.046f);
+            }
+            int spans = 6 + Mathf.RoundToInt((w+e)/2.85f);
+            float span = (17.08f+w+e)/spans;
+            for (int j = 0; j < spans; j++)
+            {
+                float x = -8.54f-w + j*span;
+                m.Box(Marine,x+span/2,.263f,5.57f+n,span+.003f,.46f,.234f,.06f);
+                m.Box(Sea,x+span/2,.518f,5.57f+n,span+.013f,.146f,.316f,.035f);
+                if (j > 0) Post(m,x,5.544f+n,.74f);
             }
             for (int i = -1; i <= 1; i+=2)
             {
-                m.Box(Toast,i*8.696f,-.2f,.55f,.2f,.459f,10.4f,.05f);
-                for (int j = 0; j < 4; j++)
+                float add = i < 0 ? w : e, rail = i*(8.54f+add), front = -4.51f-f;
+                m.Box(Toast,rail+i*.156f,-.2f,.55f+cz,.2f,.459f,depth+.08f,.05f);
+                // Keep the counter's queue entrance open when only one end grows.
+                float last = front;
+                Post(m,rail,last,.71f);
+                for (int j = 0; j < 3; j++)
                 {
-                    float z = -4.52f + j*3.353f;
-                    Post(m,i*8.541f,z,j == 2 ? .87f : .71f);
-                    if (j < 3 && !(i > 0 && j == 1))
-                        Rope(m,V(8.54f*i,.598f,z),V(8.54f*i,.598f,z+3.35f),.276f);
+                    float next = j == 0 ? -1.167f : j == 1 ? 2.186f : 5.54f+n;
+                    int sections = Mathf.Max(1,Mathf.RoundToInt((next-last)/3.35f));
+                    float length = (next-last)/sections;
+                    for (int k = 0; k < sections; k++)
+                    {
+                        float z = last + k*length;
+                        Post(m,rail,z+length,j == 1 ? .87f : .71f);
+                        if (i < 0 || j != 1) Rope(m,V(rail,.598f,z),V(rail,.598f,z+length),.276f);
+                    }
+                    last = next;
                 }
-            }
-            for (int j = 0; j < 6; j++)
-            {
-                float x = -8.54f + j*2.847f;
-                m.Box(Marine,x+1.423f,.263f,5.57f,2.85f,.46f,.234f,.06f);
-                m.Box(Sea,x+1.423f,.518f,5.57f,2.86f,.146f,.316f,.035f);
-                if (j > 0) Post(m,x,5.544f,.74f);
-            }
-            for (int i = -1; i <= 1; i+=2)
-            {
-                Post(m,i*5.2f,-4.51f,.59f);
-                Rope(m,V(8.54f*i,.514f,-4.51f),V(5.2f*i,.456f,-4.51f),.259f);
+                Post(m,i*(5.2f+add),front,.59f);
+                Rope(m,V(rail,.514f,front),V(i*(5.2f+add),.456f,front),.259f);
                 for (int j = 0; j < 2; j++)
                 {
-                    float x = i * (7.85f - j*.726f);
-                    m.Group(V(x,0,-3.55f-.264f*j),Q(0,i*28),1.15f-.4f*j, p => Plant(p,false));
+                    float x = i * (7.85f+add-j*.726f);
+                    m.Group(V(x,0,-3.55f-f-.264f*j),Q(0,i*28),1.15f-.4f*j,p => Plant(p,false));
                 }
-                // The curved bunting connects the outside columns without covering a station.
-                m.Can(Wood,i*8.54f,1.689f,5.39f,.102f,3.36f,.087f,8);
-                m.Bead(Gold,V(i*8.54f,3.45f,5.39f),.15f);
+                m.Can(Wood,rail,1.689f,5.39f+n,.102f,3.36f,.087f,8);
+                m.Bead(Gold,V(rail,3.45f,5.39f+n),.15f);
             }
-            Bunting(m);
-            // A separate approach for the customer queue.
+            Bunting(m,-8.54f-w,17.08f+w+e,5.443f+n);
             for (int j = 0; j < 10; j++)
-            {
-                float x = 9.01f + j * .528f;
-                m.Box(maples[j%6],x,-.153f,0,.51f,.29f,2.276f,.044f);
-            }
+                m.Box(maples[j%6],9.01f+e+j*.528f,-.153f,0,.51f,.29f,2.276f,.044f);
             for (int i = -1; i <= 1; i+=2)
             {
-                Post(m,11.29f,i*1.011f,.575f);
-                Rope(m,V(8.94f,.258f,i*1.012f),V(11.29f,.439f,i*1.012f),.161f);
+                Post(m,11.29f+e,i*1.011f,.575f);
+                Rope(m,V(8.94f+e,.258f,i*1.012f),V(11.29f+e,.439f,i*1.012f),.161f);
             }
-            Mat(m,-6.85f,0,3.33f,4.13f,Tomato,Red);
-            Mat(m,6.91f,0,3.27f,4.13f,Marine,Sea);
-            // Brass inlay in the boards.
-            for (int i = 0; i < 2; i++) m.Ring(0xf3b76d,0,.006f,0,1.451f+.135f*i,.018f,44);
-            for (int i = 0; i < 8; i++)
+            Mat(m,-6.85f-w,0,3.33f,4.13f,Tomato,Red);
+            Mat(m,6.91f+e,0,3.27f,4.13f,Marine,Sea);
+
+            // Scale the brass floor compass with the room and inlay the new corners.
+            float radius = Mathf.Min(s.Width*.153f,s.Depth*.27f);
+            m.Group(V(cx,.01f,cz),Q(),radius/1.5f,Compass);
+            if (s.ExpansionLevels>0)
             {
-                var p = Polar(i*.7854f);
-                var q = V(-p.z,0,p.x);
-                var a = V(0,.009f,0);
-                m.Triangle(0xf5bb74,a+p*(i%2==0?1.23f:.811f),a+q*.208f,a-q*.208f);
+                for (int i=-1;i<=1;i+=2)
+                    for (int j=-1;j<=1;j+=2)
+                    {
+                        var corner = V(cx+i*(s.Width*.5f-.34f),.017f,cz+j*(s.Depth*.5f-.44f));
+                        for (int k=0;k<2;k++)
+                        {
+                            var pivot=corner+V(-i*.137f*k,0,-j*.137f*k);
+                            float along=Mathf.Min(2.35f,s.Width*.144f)-k*.3f;
+                            float depthInlay=Mathf.Min(1.65f,s.Depth*.154f)-k*.3f;
+                            int gold=k==0?0xdc934b:0xffeda2;
+                            m.Rod(gold,pivot,pivot+V(-i*along,0,0),.024f,6);
+                            m.Rod(gold,pivot,pivot+V(0,0,-j*depthInlay),.024f,6);
+                        }
+                        m.Can(0xffe9ac,corner.x,.021f,corner.z,.097f,.014f,-1,10);
+                    }
             }
-            m.Can(0xffd99c,0,.009f,0,.24f,.016f);
             for (int j = 0; j < 3; j++)
             {
                 float x = -4.18f+j*4.18f;
-                m.Box(0xe3a45a,x,.034f,4.277f,3.68f,.066f,2.23f,.03f);
-                m.Box(0xffde9d,x,.093f,4.277f,3.58f,.058f,2.135f,.028f);
+                m.Box(0xe3a45a,x,.034f,4.277f+n,3.68f,.066f,2.23f,.03f);
+                m.Box(0xffde9d,x,.093f,4.277f+n,3.58f,.058f,2.135f,.028f);
                 for (int i = -1; i <= 1; i+=2)
                     for (int k = -1; k <= 1; k+=2)
-                        m.Can(0xc47c43,x+1.642f*i,.132f,4.28f+.901f*k,.042f,.017f,-1,7);
+                        m.Can(0xc47c43,x+1.642f*i,.132f,4.28f+n+.901f*k,.042f,.017f,-1,7);
             }
+            if (w>0) Landing(m,s.Site(Stop.Surf),0,0x008d9a,0x37c5be);
+            if (e>0) Landing(m,s.Site(Stop.Sub),180,0xd47720,Gold);
+            if (n>0) Landing(m,s.Site(Stop.Palms),-90,0x358963,0x89c950);
+            if (f>0) Landing(m,s.Site(Stop.Seal),90,0x5045ae,0xa57ae9);
+        }
+        static void Compass(PierMesh m)
+        {
+            m.Ring(0xe2994e,0,0,0,1.481f,.023f,52);
+            m.Ring(0xffe7a7,0,.002f,0,1.53f,.02f,52);
+            m.Ring(0xe4a05d,0,0,0,1.31f,.014f,48);
+            for (int i=0;i<32;i++)
+            {
+                var p=Polar(i*Mathf.PI/16);
+                var q=V(-p.z,0,p.x);
+                if (i%4!=0)
+                {
+                    m.Rod(0xe7a656,p*1.352f,p*1.422f,.017f,6);
+                    continue;
+                }
+                float h=i%8==0?1.268f:.873f;
+                var a=V(0,.003f,0);
+                m.Triangle(0xe4a258,a+p*h,a,a-q*.195f+p*.245f);
+                m.Triangle(0xffe4a0,a+p*h,a+q*.195f+p*.245f,a);
+            }
+            m.Can(0xdb9345,0,.003f,0,.379f,.019f,-1,20);
+            m.Can(0xffdd86,0,.019f,0,.331f,.019f,-1,20);
+            for (int j=0;j<5;j++)
+            {
+                var dot=Polar(j*1.25664f,.207f);
+                m.Can(0xe9a658,dot.x,.032f,dot.z,.072f,.011f,-1,9);
+            }
+        }
+        static void Landing(PierMesh m, Spot spot, float yaw, int edge, int cloth)
+        {
+            m.Group(V(spot.X,0,spot.Z),Q(0,yaw),1,p => {
+                p.Box(edge,0,.017f,1.72f,2.74f,.04f,2.09f,.016f);
+                p.Box(cloth,0,.038f,1.72f,2.61f,.03f,1.98f,.013f);
+                for (int i=-3;i<=3;i++)
+                    p.Box(Milk,i*.36f,.055f,.81f,.206f,.018f,.069f,.008f);
+                for (int j=0;j<2;j++)
+                {
+                    float z = -.16f-j*.33f;
+                    for(int side=-1;side<=1;side+=2)
+                        p.Rod(j==0?edge:cloth,V(.36f*side,.013f,z-.17f),V(0,.013f,z+.045f),.045f,6);
+                }
+            });
         }
         static void Mat(PierMesh m, float x, float z, float w, float d, int baseColor, int light)
         {
@@ -120,11 +189,12 @@ namespace DotyArcade.Games.PizzaPier
                 m.Rod(Milk,last,p,.041f,6); last = p;
             }
         }
-        static void Bunting(PierMesh m)
+        static void Bunting(PierMesh m, float left, float width, float z)
         {
             int[] cloth = { Red, White, Gold, Sea, 0x2780d5 };
-            Vector3 Knot(int i) => V(-8.54f+i*.71167f,3.3f-.94f*Mathf.Sin(i*Mathf.PI/24),5.443f);
-            for (int i = 0; i < 24; i++)
+            int knots = Mathf.RoundToInt(width/.71167f);
+            Vector3 Knot(int i) => V(left+i*width/knots,3.3f-.94f*Mathf.Sin(i*Mathf.PI/knots),z);
+            for (int i = 0; i < knots; i++)
             {
                 var a = Knot(i); var b = Knot(i+1); var mid = (a+b)*.5f;
                 m.Rod(Navy,a,b,.022f,5);

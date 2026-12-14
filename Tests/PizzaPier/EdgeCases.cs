@@ -26,6 +26,7 @@ internal static partial class Program
         ReplayChecks();
         PowerChecks();
         BuildChecks();
+        MenuButtonChecks();
         RaceChecks();
         MixedInputChecks();
         Console.WriteLine("PASS Corruption, input, replay, Guest, all pickups, upgrade limits, four races and cleanup.");
@@ -68,7 +69,10 @@ internal static partial class Program
         BadField(s => s.Lead.Position = new Spot(float.NaN, 0));
         BadField(s => s.Porter = new Spot(0, PierState.EdgeZ + 1));
         BadField(s => s.Remainder = double.PositiveInfinity);
-        BadField(s => s.Rank[0] = PizzaPierGame.Plans[0].Costs.Length + 1);
+        foreach (var plan in new[] { Plan.Oven, Plan.Twin, Plan.Tray, Plan.Wheels })
+            BadField(s => s.Rank[(int)plan] = PizzaPierGame.Plans[(int)plan].Costs.Length + 1);
+        BadField(s => { s.Rank[(int)Plan.Oven] = 6; s.Stock[0] = 12; });
+        BadField(s => { s.Rank[(int)Plan.Tray] = 8; s.Lead.Hand = 11; });
         BadField(s => s.Lead.Hand = s.Capacity + 1);
         BadField(s => s.Orders[0].Remaining = 1 + s.Orders[0].Size);
         BadField(s => s.Power[0] = 999999);
@@ -144,6 +148,7 @@ internal static partial class Program
         Check(g.S == null && g.Paused && prior == seat.Writes, "exit cleanup");
         g.Start(guest.Context()); Visit(g); Visit(g); Select(g, (int)Plan.Tray);
         Check(g.S.Level(Plan.Tray) == 1 && guest.Writes == 0 && prior == seat.Writes, "reused instance leaked a seat");
+        ClosePlans(g);
         g.Exit(); other.Exit();
 
         var unavailable = new Seat { Accept = false };
@@ -152,7 +157,9 @@ internal static partial class Program
         Check(unavailable.Writes > 0 && unavailable.Latest == null && local.S.Cash > 0, "failed write lost play");
         unavailable.Accept = true;
         Select(local, (int)Plan.Tray);
-        Check(unavailable.Latest != null && PierSave.Read(unavailable.Latest).Served == local.S.Served, "save recovery");
+        Check(unavailable.Latest != null && PierSave.Read(unavailable.Latest).Served == local.S.Served &&
+              unavailable.Latest.SequenceEqual(local.CaptureCheckpoint()), "save recovery");
+        ClosePlans(local);
         local.Exit();
     }
 
@@ -239,21 +246,39 @@ internal static partial class Program
             g.Restore(g.CaptureCheckpoint());
             Wait(g, 75);
             Check(g.S.Ticks == tick && g.S.Chosen == id, "shop clock or cursor changed");
-            Tap(g, Y);
+            ClosePlans(g);
         }
         Denied((int)Plan.Tray);
         g.Exit();
         g = OpenPier(seat, s => s.Cash = PierState.Ceiling);
         Denied((int)Plan.Light);
+        for (int i = (int)Plan.SurfDining; i <= (int)Plan.Fireworks; ++i) Denied(i);
         for (int i = 1; i < PizzaPierGame.Races.Length; i++) Denied(PizzaPierGame.Plans.Length + i);
         for (int i = 0; i < (int)Plan.Light; i++)
         {
+            var plan = (Plan)i;
+            bool oven = plan == Plan.Oven || plan == Plan.Twin;
+            int cap = oven ? 6 : (plan == Plan.Tray || plan == Plan.Wheels) ? 8 : 3;
+            Check(PizzaPierGame.Plans[i].Costs.Length == cap, "missing upgrades for " + plan);
             int rank = 0;
+            long tick = g.S.Ticks;
             foreach (int cost in PizzaPierGame.Plans[i].Costs)
             {
-                int cash = g.S.Cash;
-                Select(g, i);
+                int cash = g.S.Cash, writes = seat.Writes;
+                float speed = g.S.Speed;
+                int bake = oven ? g.S.BakeTime(i) : 0;
+                if (rank == 0) Select(g, i);
+                else Tap(g, A);
                 Check(g.S.Rank[i] == ++rank && g.S.Cash == cash - cost, "incorrect price/rank " + i);
+                Check(g.S.CoreLevels == i * 3 + Math.Min(rank, 3), "extra tiers counted toward full-pier");
+                if (oven)
+                    Check(g.S.Shelves(i) == 2 + rank + Math.Max(0, rank - 3) &&
+                          g.S.BakeTime(i) > 0 && g.S.BakeTime(i) < bake, "oven capacity or speed " + plan);
+                if (plan == Plan.Tray) Check(g.S.Capacity == 2 + rank, "tray capacity at level " + rank);
+                if (plan == Plan.Wheels) Check(g.S.Speed > speed, "skate speed at level " + rank);
+                Check(g.S.Page == Page.Plans && g.S.Chosen == i && g.S.Ticks == tick &&
+                      seat.Writes == writes + 1 && seat.Latest.SequenceEqual(g.CaptureCheckpoint()),
+                      "consecutive builds lost focus, ran the simulation or failed to save " + i);
             }
             Denied(i);
         }
@@ -267,9 +292,101 @@ internal static partial class Program
         {
             Select(g, light);
             Check(g.S.Level(Plan.Light) == level && g.Hud.Completed, "lighthouse tier " + level);
-            if (level == 1) Tap(g, A);
         }
         Denied(light);
+        g.Exit();
+    }
+
+    static void MenuButtonChecks()
+    {
+        var seat = new Seat();
+        var context = seat.Context();
+        var g = new PizzaPierGame();
+        g.Start(context);
+        g.Restore(PierSave.Write(new PierState { Cash = 24 }));
+        var initial = g.Hud;
+        Check(g.ShowButtonHints && initial.Prompt.Length > 0, "missing first delivery hint");
+        context.ShowButtonHints = false;
+        Check(!g.ShowButtonHints && g.Hud.Prompt == "" && g.Hud.Objective == initial.Objective &&
+              g.Hud.Counter == initial.Counter, "hidden controls changed game information");
+        var view = new InputFrame { Select = true };
+        var back = new InputFrame { B = true };
+        g.Tick(back, Dt);
+        Check(!g.Paused && g.S.Page == Page.Deck && g.S.Ticks == 1, "B stopped play on the pier");
+        foreach (var close in new[] { back, view, Y, new InputFrame { B = true, A = true },
+                                      new InputFrame { Select = true, A = true } })
+        {
+            g.Tick(view, Dt);
+            Check(g.S.Page == Page.Plans && g.S.Chosen == (int)Plan.Tray, "View did not open plans");
+            g.Tick(close, Dt);
+            Check(g.S.Page == Page.Deck && g.S.Cash == 24 && !g.S.Has(Plan.Tray) && seat.Writes == 0,
+                  "closing plans bought the highlighted tray");
+        }
+        g.Tick(Y, Dt);
+        var left = new InputFrame { LeftBumper = true };
+        var right = new InputFrame { RightBumper = true };
+        g.Tick(new InputFrame { MoveY = -1 }, Dt);
+        int row = g.S.Chosen % 4;
+        g.Tick(left, Dt);
+        Check(g.S.Chosen == row, "LB changed the plan row");
+        g.Tick(left, Dt);
+        Check(g.S.Chosen == PizzaPierGame.Plans.Length + row, "LB did not wrap to races");
+        g.Tick(right, Dt);
+        Check(g.S.Chosen == row, "RB did not wrap to the kitchen");
+        g.Tick(new InputFrame { LeftBumper = true, RightBumper = true }, Dt);
+        Check(g.S.Chosen == row, "opposing bumpers moved the plan cursor");
+        Check(PizzaPierGame.Tabs.Length == 9 && PizzaPierGame.Plans.Length == 32 &&
+              PizzaPierGame.Races.Length == 4 && PizzaPierGame.Choices == PizzaPierGame.Tabs.Length * 4,
+              "expected eight building sections and four races");
+        for (int tab = 1; tab < PizzaPierGame.Tabs.Length; ++tab)
+        {
+            g.Tick(right, Dt);
+            Check(g.S.Chosen == 4 * tab + row, "RB skipped a section or changed row");
+        }
+        for (int tab = PizzaPierGame.Tabs.Length - 2; tab >= 0; --tab)
+        {
+            g.Tick(left, Dt);
+            Check(g.S.Chosen == 4 * tab + row, "LB skipped a section or changed row");
+        }
+        g.Tick(new InputFrame { MoveY = 1 }, Dt);
+        g.Tick(new InputFrame { RightBumper = true, A = true, MoveX = 1 }, Dt);
+        g.Tick(new InputFrame { MoveX = 1 }, Dt);
+        Check(g.S.Page == Page.Plans && g.S.Chosen == (int)Plan.Tray && seat.Writes == 0,
+              "bumper moved twice or bought a plan");
+        g.Tick(A, Dt);
+        Check(g.S.Has(Plan.Tray) && g.S.Cash == 0 && g.S.Page == Page.Plans && g.S.Chosen == (int)Plan.Tray,
+              "build with Y and A after cancelling");
+        var purchase = g.CaptureCheckpoint();
+        Wait(g, 120);
+        g.Pause();
+        g.Tick(back, Dt);
+        g.Tick(A, Dt);
+        g.Resume();
+        Check(!g.Paused && purchase.SequenceEqual(g.CaptureCheckpoint()), "post-purchase pause changed plans");
+        g.Restore(purchase);
+        context.ShowButtonHints = true;
+        Check(g.ShowButtonHints && seat.Writes == 1 && seat.Latest.SequenceEqual(purchase) &&
+              purchase.SequenceEqual(g.CaptureCheckpoint()), "changing button hints altered the save");
+        ClosePlans(g);
+        Check(g.Hud.Prompt.Length > 0, "restored button hints missing on deck");
+        g.Exit();
+
+        g = OpenPier(seat, s => { s.Challenge = Rush.Lunch; s.ChallengeLeft = 2; });
+        string notice = null;
+        g.Changed += evt => { if (evt.Kind == ActionKind.Notice) notice = evt.Label; };
+        g.Tick(view, Dt);
+        Check(g.S.Page == Page.Deck && g.S.ChallengeLeft == 1 && notice == PizzaPierGame.Races[0].Task,
+              "View should show the goal while the race clock runs");
+        g.Tick(back, Dt);
+        Check(g.S.Page == Page.Missed, "B stopped the race clock");
+        var missed = g.CaptureCheckpoint();
+        foreach (var close in new[] { back, new InputFrame { B = true, A = true } })
+        {
+            g.Restore(missed);
+            g.Tick(close, Dt);
+            Check(g.S.Page == Page.Deck && g.S.Challenge == Rush.None && seat.Latest.SequenceEqual(g.CaptureCheckpoint()),
+                  "B should leave a missed race without retrying");
+        }
         g.Exit();
     }
 
@@ -316,6 +433,10 @@ internal static partial class Program
               seat.Latest.SequenceEqual(last.CaptureCheckpoint()), "fractional frame lost race completion");
         last.Restore(seat.Latest);
         Check(last.S.Page == Page.Won && last.S.Served == 20, "restore fractional win");
+        int coins = last.S.Cash;
+        last.Tick(new InputFrame { B = true }, Dt);
+        Check(last.S.Page == Page.Deck && last.S.Cash == coins && last.S.Challenge == Rush.None,
+              "B did not dismiss the win with its original prize");
         last.Exit();
     }
 

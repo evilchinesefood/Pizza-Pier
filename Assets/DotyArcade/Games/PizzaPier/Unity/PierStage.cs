@@ -112,21 +112,17 @@ namespace DotyArcade.Games.PizzaPier
             V(-7.53f,.112f,-1.68f), V(-4.21f,.161f,3.321f), V(-7.21f,.056f,2.824f),
             V(0,.16f,3.321f), default, default, default, default, V(4.18f,.16f,3.321f),
             V(1.75f,.15f,-3.415f), V(-4.067f,.062f,-4.301f), V(-9.69f,.263f,.118f),
-            V(4.371f,.093f,-4.55f), V(-1.518f,.23f,-3.445f), V(7.601f,.07f,2.746f), V(9.47f,.146f,-5.267f)
+            V(4.371f,.093f,-4.55f), V(-1.518f,.23f,-3.445f), V(7.601f,.07f,2.746f), V(9.47f,.146f,-5.267f),
+            V(-4.42f,.104f,3.32f), V(4.42f,.18f,-3.35f), V(-5.94f,.116f,1.82f), V(5.98f,.116f,-1.82f)
         };
 
         public void Build()
         {
             Model("Water",m => m.Box(White,0,-.15f,0,240,.3f,160,0),V(0,-.699f,0),paint:sea);
-            Model("Timber pier", Deck, default,paint:timber);
-            Model("Overhang shade",m => {
-                m.Shade(.29f,-.688f,.16f,13,8.31f,151,0x004c7c);
-                m.Shade(9.95f,-.684f,-.31f,4.6f,1.96f,162,0x015789);
-                m.Shade(-7.084f,.077f,-.331f,2.127f,1.883f,177);
-                m.Shade(6.691f,.076f,-.11f,1.291f,2.366f,139);
-                for (int side = -1; side <= 1; side+=2)
-                    m.Shade(side*7.58f,.012f,-3.68f,1.239f,.921f);
-            },default,paint:shade);
+            floor = Model("Timber pier",m => Deck(m,S),default,paint:timber);
+            overhang = Model("Overhang shade",Overhang,default,paint:shade);
+            layout = Shape;
+            kitchen = Node("Oven station",default);
             for (int i = 0; i < sails.Length; i++)
             {
                 sails[i] = Model("Sailboat",Sail,moored[i],i == 0 ? .927f : .79f,i%2 == 0 ? 32 : -22);
@@ -134,9 +130,9 @@ namespace DotyArcade.Games.PizzaPier
             }
             for (int i = 0; i < plots.Length; i++)
                 plots[i] = Model("Work site",EmptyPlot,V((i-1)*4.18f,0,4.28f));
-            Model("Brick oven",Oven,V(-7.434f,.087f,.235f),1.06f,-32);
-            Model("Rack",Rack,V(-5.985f,.073f,-.165f),.886f);
-            Model("Counter",Booth,V(6.423f,.069f,0));
+            oven = Model("Brick oven",Oven,V(-7.434f,.087f,.235f),1.06f,-32,kitchen);
+            Model("Rack",Rack,V(-5.985f,.073f,-.165f),.886f,parent:kitchen);
+            counter = Model("Counter",Booth,V(6.423f,.069f,0));
             Model("Cracked pepper",m => {
                 for (int i = 0; i < 3; i++)
                 {
@@ -144,13 +140,13 @@ namespace DotyArcade.Games.PizzaPier
                     m.Box(Red,0,.185f+i*.116f,0,1.092f,.064f,.826f,.028f,Q(0,i*4));
                 }
                 m.Can(Gold,0,.462f,0,.256f,.025f,-1,8);
-            },V(-6.782f,.064f,-1.441f));
-            racks[0] = Stack(root,rackPos[0],.97f);
+            },V(-6.782f,.064f,-1.441f),parent:kitchen);
+            racks[0] = Stack(root,rackPos[0],.97f,11);
             for (int i = 0; i < steam.Length; i++) steam[i] = Model("Steam", m => m.Bead(Milk,default,.13f),default);
             builds[(int)Plan.Twin] = Model("Twin oven",Oven,V(-4.71f,.148f,4.39f),.797f,-15);
             var twin = builds[(int)Plan.Twin];
             Model("Rack",Rack,V(1.655f,0,-.951f),.937f,0,twin);
-            racks[1] = Stack(root,rackPos[1],.821f);
+            racks[1] = Stack(root,rackPos[1],.821f,11);
             for(int i = 0; i < 3; i++)
                 basil[i] = Model("Basil",m=>Plant(m,true),V(-7.912f+i*.691f,.012f,3.56f+i%2*.762f),1.01f);
             builds[(int)Plan.Fizz] = Model("Soda fountain",Fountain,V(0,.126f,4.047f),.914f);
@@ -168,7 +164,8 @@ namespace DotyArcade.Games.PizzaPier
             boat = Model("Pizza express",Boat,V(1.75f,-.48f,-5.661f));
             freight = Stack(boat,V(-.502f,.801f,0),.903f,6);
             Boardwalk();
-            for (int i = 0; i < builds.Length; i++)
+            Harbor();
+            for (int i = 0; i < badgePos.Length; i++)
             {
                 var pt = badgePos[i];
                 if (pt == default) continue;
@@ -187,7 +184,10 @@ namespace DotyArcade.Games.PizzaPier
                 for(int i = 0; i < 4; i++) m.Bead(White,Polar(i*1.571f,.7f),.075f);
             },default);
             Actors();
+            DiningRoom();
             PrepareEffects();
+            PrepareShowcase();
+            PositionShops();
         }
 
         public void Render(float seconds)
@@ -197,18 +197,26 @@ namespace DotyArcade.Games.PizzaPier
             float scale = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f);
             if (Screen.safeArea.width > 0 && Screen.safeArea.height > 0)
                 scale = Mathf.Min(scale, Mathf.Min(Screen.safeArea.width / 1728f, Screen.safeArea.height / 972f));
-            Camera.orthographicSize = 6.38f * Screen.height / (1080 * Mathf.Max(.01f, scale));
+            float fit = Screen.height / (1080 * Mathf.Max(.01f,scale));
+            bool shopping = S.Page == Page.Plans;
+            if (shopping) DisplayPlan(fit,seconds);
+            else FramePier(fit,seconds);
             Sun = S.Boardwalk ? .92f : S.Won ? .45f + (game.Reduced ? 0 : .39f * Mathf.Cos(Time * .08f)) : 0;
-            sea.SetFloat("_Clock",clock); sea.SetFloat("_Sun",Sun);
+            sea.SetFloat("_Clock",shopping ? clock+displayClock : clock); sea.SetFloat("_Sun",Sun);
             clay.SetFloat("_Sun",Sun); timber.SetFloat("_Sun",Sun);
+            if (shopping)
+            {
+                Fly(bits,seconds);
+                return;
+            }
             float pulse = 1+.197f*Mathf.Cos(clock*1.811f)+S.Level(Plan.Light)*.084f;
             halo.localScale = V(pulse,1,pulse);
             for (int i = 0; i < sails.Length; i++)
-                sails[i].localPosition = moored[i] + V(.43f*Mathf.Sin(.33f*clock+2*i),.064f*Mathf.Sin(2.71f*clock+2*i),.242f*Mathf.Sin(.66f*clock+i));
+                sails[i].localPosition = moored[i] + Mooring(i) + V(.43f*Mathf.Sin(.33f*clock+2*i),.064f*Mathf.Sin(2.71f*clock+2*i),.242f*Mathf.Sin(.66f*clock+i));
             for (int i = 0; i < steam.Length; i++)
             {
                 float a = Mathf.Repeat(clock*.482f+i*.2f,1);
-                steam[i].localPosition = V(-7.61f+a*a*.846f,3.148f+a*1.977f,.464f+.109f*Mathf.Sin(a*7));
+                steam[i].localPosition = V(-7.61f-S.West+a*a*.846f,3.148f+a*1.977f,.464f+.109f*Mathf.Sin(a*7));
                 steam[i].localScale = Vector3.one * (.271f+Mathf.Sin(a*Mathf.PI)*1.191f);
             }
             Show(plots[0],!S.Has(Plan.Twin)); Show(plots[1],!S.Has(Plan.Fizz)); Show(plots[2],!S.Has(Plan.Picnic));
@@ -219,7 +227,12 @@ namespace DotyArcade.Games.PizzaPier
                     for (int j = 0; j < 3; j++) Show(awards[i,j],S.Rank[i] > j);
             }
             for (int i = 0; i < 3; i++) Show(basil[i],S.Level(Plan.Basil)>i);
-            racks[0].Set(S.Stock[0]); racks[1].Set(S.Stock[1]);
+            for (int i=0;i<2;i++)
+            {
+                racks[i].Set(S.Stock[i]);
+                float scaleRack=i==0?.97f:.821f;
+                racks[i].Root.localScale=V(scaleRack,scaleRack*Mathf.Min(1,6f/Mathf.Max(S.Stock[i],1)),scaleRack);
+            }
             Show(spinner,S.Drop != Boost.None);
             spinner.localPosition = Place(S.DropAt,.071f);
             spinner.localRotation = Q(0,clock*68);
@@ -240,12 +253,15 @@ namespace DotyArcade.Games.PizzaPier
             float arrival = Mathf.Clamp01((order.Cooldown - PierState.Hz)/60f);
             float leave = Mathf.Clamp01(((11 - 2*S.Level(Plan.Boat))*60 - order.Cooldown) / 89f);
             float travel = order.Cooldown == 0 || game.Reduced ? 0 : leave < 1 ? leave*leave : -arrival*arrival;
-            boat.localPosition = V(1.75f + travel*16,-.44f+.054f*Mathf.Sin(clock*2.65f),-5.543f);
+            boat.localPosition = V(1.75f + travel*(18+S.East+S.West),-.44f+.054f*Mathf.Sin(clock*2.65f),-5.543f-S.South);
             Show(boat,S.Has(Plan.Boat) && (!game.Reduced || order.Ready));
             freight.Set(order.Ready || leave < 1 ? order.Size - order.Remaining : 0);
             TurnWheel(clock);
+            HarborLife(clock);
             AnimateActors(clock,seconds);
+            Service(clock,seconds);
             AnimateEffects(clock,seconds);
+            CelebrateOnPier(seconds);
         }
     }
 }

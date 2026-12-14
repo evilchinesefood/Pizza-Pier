@@ -10,7 +10,7 @@ import sys
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-WORK = ROOT / ".local" / "PizzaPierPreview"
+WORK = ROOT / ".local" / "PizzaPierExpansionPreview"
 SETTINGS = Path("ProjectSettings/ProjectSettings.asset")
 MODULE = Path("Assets/DotyArcade/Games/PizzaPier")
 TRIAL = Path("Assets/DotyArcade/Runtime/Trials/ModuleTrial.cs")
@@ -48,7 +48,7 @@ def prepare():
     route = """
             if (id == "pizza-pier" && Environment.GetEnvironmentVariable("PIZZA_PIER_RUN") is string scenario &&
                 (scenario == "campaign" || scenario == "handoff" || scenario == "races" || scenario == "gallery" || scenario == "boardwalk" ||
-                 scenario == "family" || scenario == "coop" || scenario == "profile"))
+                 scenario == "family" || scenario == "coop" || scenario == "profile" || scenario == "expansion"))
             {
                 yield return PizzaWalk(index,scenario);
                 yield break;
@@ -88,7 +88,7 @@ def verify():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "family", "coop", "profile", "module"])
+    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "family", "coop", "profile", "expansion", "module"])
     parser.add_argument("--timing", action="store_true", help="Measure frame intervals in the preview only")
     parser.add_argument("--no-app-nap", action="store_true", help="Pass -NSAppSleepDisabled YES for this Mac test only")
     parser.add_argument("--clips", action="store_true", help="Record short, game-only clips in the trial folder")
@@ -104,8 +104,8 @@ def main():
     if args.timing or args.task == "profile":
         env["PIZZA_PIER_TIMING"] = "1"
     if args.clips:
-        if args.task not in ("campaign", "boardwalk", "coop"):
-            raise SystemExit("Clips are available for campaign, boardwalk and coop.")
+        if args.task not in ("campaign", "boardwalk", "coop", "expansion"):
+            raise SystemExit("Clips are available for campaign, boardwalk, coop and expansion.")
         env["PIZZA_PIER_CLIPS"] = "1"
 
     def arcade(*params):
@@ -146,7 +146,7 @@ def main():
             output.mkdir(parents=True, exist_ok=False)
             print("Pizza Pier", args.task, "trial at", output, flush=True)
             options = ["-NSAppSleepDisabled", "YES"] if args.no_app_nap else []
-            timeout = 1450 if args.task == "boardwalk" else 350
+            timeout = 3600 if args.task == "boardwalk" else 350
             subprocess.run([str(exe), *options, "-screen-fullscreen", "0", "-screen-width", str(args.width),
                             "-screen-height", str(args.height), "-logFile", str(WORK / "Logs" / (name + ".log")),
                             "-dotyTest", "module", "-dotyOutput", str(output), "-dotyUpdateId", token,

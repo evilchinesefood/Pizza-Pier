@@ -18,7 +18,11 @@ namespace DotyArcade.Games.PizzaPier
             if (S.Drop == Boost.None)
             {
                 if (S.NextDrop > 0) { S.NextDrop--; return; }
-                S.DropAt = S.SpawnCount == 0 ? Drops[0] : Drops[S.Roll((uint)Drops.Length)];
+                Spot spot = S.SpawnCount == 0 ? Drops[0] : Drops[S.Roll((uint)Drops.Length)];
+                // Stretch the pickup pattern with each rail. Keep the first boost on the oven route.
+                S.DropAt = S.ExpansionLevels == 0 ? spot : new Spot(
+                    S.Center.X + spot.X * S.Width / (2 * EdgeX),
+                    S.SpawnCount == 0 ? 0 : S.Center.Z + spot.Z * S.Depth / (2 * EdgeZ));
                 S.Drop = (Boost)(S.SpawnCount % 6);
                 S.SpawnCount = (S.SpawnCount + 1) % 60000000;
                 S.DropLife = 15 * Hz;

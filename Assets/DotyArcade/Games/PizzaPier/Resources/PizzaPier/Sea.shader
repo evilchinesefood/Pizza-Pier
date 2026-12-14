@@ -1,6 +1,6 @@
 Shader "PizzaPier/Lagoon"
 {
-    Properties { _Clock("Elapsed", Float) = 0 _Sun("Sunset", Range(0,1)) = 0 }
+    Properties { _Edges("Pier extensions",Vector) = (0,0,0,0) _Clock("Elapsed", Float) = 0 _Sun("Sunset", Range(0,1)) = 0 }
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry+1" }
@@ -11,6 +11,7 @@ Shader "PizzaPier/Lagoon"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
+            float4 _Edges;
             float _Clock;
             half _Sun;
             CBUFFER_END
@@ -34,7 +35,8 @@ Shader "PizzaPier/Lagoon"
                 float2 p = i.p;
                 float t = _Clock;
                 float wave = sin(p.y * 2.2 + sin(p.x*1.1+t*.45) + t);
-                float2 edge = abs(p-float2(.1,.56)) - float2(8.65,5.13);
+                float2 center = float2(.1,.56) + .5 * (_Edges.yz - _Edges.xw);
+                float2 edge = abs(p-center) - float2(8.65,5.13) - .5 * (_Edges.yz + _Edges.xw);
                 float dist = length(max(edge,0))+.065*wave;
                 half3 water = lerp(half3(.16,.84,.83),half3(.015,.53,.78),saturate((p.y+7)*.047+dist*.043));
                 water += half3(.015,.032,.019)*wave;
@@ -58,7 +60,7 @@ Shader "PizzaPier/Lagoon"
                 water = lerp(water,water*half3(.49,.58,.79)+half3(.20,.027,.224),_Sun);
                 water += .98*flash*twinkle;
                 // A lighthouse reflection sweeps over the water after the festival.
-                float2 offset = p - float2(-9.7,.71);
+                float2 offset = p - float2(-9.7-_Edges.x,.71);
                 float reach = length(offset);
                 float beam = saturate(dot(offset,float2(sin(.91*t),cos(.91*t)))/(reach+.0001));
                 water += half3(.68,.44,.08)*pow(beam,36)*smoothstep(0,.22,_Sun)

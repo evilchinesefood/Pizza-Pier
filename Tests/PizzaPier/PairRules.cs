@@ -52,6 +52,7 @@ internal static partial class Program
     {
         SharedOrders();
         TeamPass();
+        LargeTrayPass();
         PairHandoff();
         PairReplay();
         Console.WriteLine("PASS Shared orders, seat attribution, passes, partner changes, Guest and two-seat replay.");
@@ -172,11 +173,21 @@ internal static partial class Program
 
         g.TickLocal(Y, default, Dt);
         var shop = g.CaptureCheckpoint();
+        long tick = g.S.Ticks;
         g.TickLocal(default, new InputFrame { MoveX = 1, A = true, Y = true }, Dt);
         Check(g.S.Page == Page.Plans && shop.SequenceEqual(g.CaptureCheckpoint()), "partner spent host coins");
         g.TickLocal(A, default, Dt);
         Check(g.S.Has(Plan.Tray) && book.Awards.Contains((0, "first-build")) &&
               !book.Awards.Contains((1, "first-build")), "building ownership");
+        Check(g.S.Page == Page.Plans && g.S.Chosen == (int)Plan.Tray && g.S.Ticks == tick &&
+              owner.Latest.SequenceEqual(g.CaptureCheckpoint()), "owner build did not stay in Plans");
+        var bought = g.CaptureCheckpoint();
+        var back = new InputFrame { B = true };
+        g.TickLocal(default, back, Dt);
+        g.TickLocal(default, new InputFrame { Select = true, RightBumper = true, A = true }, Dt);
+        Check(bought.SequenceEqual(g.CaptureCheckpoint()), "partner changed owner plans after purchase");
+        g.TickLocal(back, default, Dt);
+        Check(g.S.Page == Page.Deck && !g.Paused, "owner could not leave Plans after purchase");
         g.Exit();
 
         // Endless pies can replenish a tray, but cannot multiply one pass into repeated bonuses.
@@ -193,6 +204,36 @@ internal static partial class Program
         for (int i = 0; i < 80 && g.S.Lead.RunTo != Stop.None; ++i) g.TickLocal(default, default, Dt);
         Check(g.S.Served == 3 && g.S.Cash == first + g.S.CoinValue + 2, "repeated pass bonus");
         g.Exit();
+    }
+
+    static void LargeTrayPass()
+    {
+        var owner = new Seat();
+        var book = new PairBook();
+        var g = OpenPair(owner, book, s =>
+        {
+            s.Rank[(int)Plan.Oven] = 6;
+            s.Rank[(int)Plan.Tray] = 8;
+            s.Stock[0] = 11;
+            s.Mate.Position = s.Site(Stop.Oven);
+        });
+        g.TickLocal(default, A, Dt);
+        Check(g.S.Mate.Hand == 10 && g.S.Stock[0] == 1 && g.S.CoreLevels == 6, "helper large tray pickup");
+        var full = g.CaptureCheckpoint();
+        g.Restore(full);
+        Check(g.S.Mate.Hand == 10 && book.Reports == 0, "helper large tray restore");
+        g.TickLocal(default, Y, Dt);
+        Check(g.S.Mate.Hand == 0 && g.S.Lead.Hand == 10 && g.S.Relayed == 10 &&
+              owner.Latest.SequenceEqual(g.CaptureCheckpoint()), "large team pass was truncated");
+        g.Exit();
+
+        var solo = OpenPier(new Seat());
+        solo.Restore(owner.Latest);
+        Check(solo.S.Lead.Hand == 10 && solo.S.Relayed == 10 && solo.S.Mate.Hand == 0, "large pass lost on solo resume");
+        Visit(solo);
+        Check(solo.S.Served == 2 && solo.S.Lead.Hand == 8 && solo.S.Relayed == 8 &&
+              solo.S.Cash == 2 * (solo.S.CoinValue + 8), "large pass consumed more than one order");
+        solo.Exit();
     }
 
     static void PairHandoff()

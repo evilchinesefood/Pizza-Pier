@@ -39,7 +39,12 @@ namespace DotyArcade.Games.PizzaPier
             {
                 if (stop == Stop.Boat) Award("all-aboard", cook.Seat);
                 else if (stop == Stop.Balloon) Award("air-mail", cook.Seat);
-                else Award("picnic-party", cook.Seat);
+                else if (stop == Stop.Picnic) Award("picnic-party", cook.Seat);
+                else if (stop == Stop.Surf) Discover(cook, "surf-shop", "Surf shop");
+                else if (stop == Stop.Sub) Discover(cook, "yellow-sub", "Yellow submarine");
+                else if (stop == Stop.Palms) Discover(cook, "palm-cafe", "Palm cafe");
+                else if (stop == Stop.Seal) Discover(cook, "seal-pool", "Seal pool");
+                else if (stop >= Stop.SurfDining) Discover(cook, "patio-"+(stop-Stop.SurfDining+1), Plans[(int)PierState.HarborPlan(stop)].Name);
             }
         }
         void RewardBuild(Plan plan)
@@ -48,8 +53,16 @@ namespace DotyArcade.Games.PizzaPier
             if (plan == Plan.Porter || plan == Plan.Gull) Award("hiring-day", 0);
             if (plan == Plan.Light) TeamAward("beacon");
             if (plan == Plan.Ferris) TeamAward("carnival");
-            foreach (var level in S.Rank) if (level < 3) return;
-            TeamAward("full-pier");
+            if (plan >= Plan.Surf && plan <= Plan.Seal)
+            {
+                TeamAward("landmark");
+                if (S.ExpansionLevels == PierState.Extensions*3) TeamAward("harbor-master");
+            }
+            if (plan>=Plan.SurfDining && plan<=Plan.SealDining) TeamAward("dining-room");
+            if (plan>=Plan.SurfTeam && plan<=Plan.SealTeam && S.Hired==4) TeamAward("dream-team");
+            if (plan==Plan.Fireworks) TeamAward("fireworks");
+            if (plan<Plan.Surf && S.CoreLevels==PierState.StandardPlans*3) TeamAward("full-pier");
+            if (S.Built==TotalUpgrades) TeamAward("empire");
         }
     }
 }

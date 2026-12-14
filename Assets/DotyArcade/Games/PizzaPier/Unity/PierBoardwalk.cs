@@ -155,20 +155,23 @@ namespace DotyArcade.Games.PizzaPier
                 float land = !order.Ready && !game.Reduced ? Mathf.Clamp01((88-order.Cooldown)/88f) : 0;
                 Show(balloon,order.Ready || (!game.Reduced && (launch<1 || land>0)));
                 float away = launch - land;
-                balloon.localPosition = V(-1.519f-11.85f*away,.314f+.064f*Mathf.Sin(clock*3.16f)+away*(2+8.4f*away),
-                                          -4.79f-1.958f*away);
+                balloon.localPosition = V(-1.519f-(11.85f+S.West)*away,.314f+.064f*Mathf.Sin(clock*3.16f)+away*(2+8.4f*away),
+                                          -4.79f-S.South-1.958f*away);
                 balloon.localRotation = Q(0,-13+Mathf.Sin(clock*1.633f)*9,3*Mathf.Sin(clock*2));
                 mail.Set(land>0 ? 0 : order.Size-order.Remaining);
             }
             else Show(balloon,false);
-            if (!S.Boardwalk) return;
+            if (S.Boardwalk) SpinWheel(wheel,cabins,clock);
+        }
+        void SpinWheel(Transform rim, Transform[] cars, float clock)
+        {
             float angle=clock*19;
-            wheel.localRotation=Q(0,0,angle);
-            for(int i=0;i<cabins.Length;i++)
+            rim.localRotation=Q(0,0,angle);
+            for(int i=0;i<cars.Length;i++)
             {
                 float phase=(angle+i*45)*Mathf.Deg2Rad;
-                cabins[i].localPosition=V(Mathf.Cos(phase)*1.291f,Mathf.Sin(phase)*1.291f,-.211f);
-                cabins[i].localRotation=Q(0,0,game.Reduced?0:6*Mathf.Sin(clock*2.75f+i));
+                cars[i].localPosition=V(Mathf.Cos(phase)*1.291f,Mathf.Sin(phase)*1.291f,-.211f);
+                cars[i].localRotation=Q(0,0,game.Reduced?0:6*Mathf.Sin(clock*2.75f+i));
             }
         }
     }

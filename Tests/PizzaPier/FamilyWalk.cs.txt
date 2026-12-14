@@ -98,7 +98,7 @@ namespace DotyArcade.Runtime
             int orders=Pier.S.Served;
             yield return PierExit(index);
             yield return Tap(West); At(ScreenName.Passport);
-            Require(hub.Earned("full-pier")!=null && hub.Earned("grand-tour")!=null &&
+            Require(hub.Earned("harbor-master")!=null && hub.Earned("full-pier")!=null && hub.Earned("grand-tour")!=null &&
                     hub.Earned("carnival")!=null && hub.Record(index).Discoveries.Count>=6,
                     "Missing earned boardwalk awards or finds.");
             for(int i=0;i<18;i++) yield return Tap(DpadDown);
@@ -118,13 +118,13 @@ namespace DotyArcade.Runtime
             yield return PairTap(second,South);
             yield return Settle();
             var game=Pier;
-            Require(game.Paired && game.S.Rank.Sum()==48 && game.S.Served==orders &&
+            Require(game.Paired && game.S.Built==PizzaPierGame.TotalUpgrades && game.S.Served==orders &&
                     game.S.Boardwalk && game.S.Mate.Hand==0,"Team could not join the completed carnival.");
             Highlight("night",7);
             yield return TandemOrders(second,9);
             Require(game.S.Served>orders,"No late game deliveries.");
             yield return Shot("23-night-shift");
-            yield return PairTap(second,East); At(ScreenName.Pause);
+            yield return PairTap(second,StartButton); At(ScreenName.Pause);
             var held=game.CaptureCheckpoint();
             yield return Tap(DpadDown,South); At(ScreenName.Settings);
             yield return Tap(DpadDown,South,DpadDown,South);
@@ -142,7 +142,7 @@ namespace DotyArcade.Runtime
             InputSystem.RemoveDevice(second);
             yield return OpenPier(index);
             Require(!Pier.Paired && Pier.Reduced && Pier.S.Boardwalk && Pier.S.Served>orders &&
-                    Pier.S.Rank.Sum()==48 && !hub.Settings.Music,"Final solo resume failed.");
+                    Pier.S.Built==PizzaPierGame.TotalUpgrades && !hub.Settings.Music,"Final solo resume failed.");
             results.AppendLine("PASS Completed pier from solo to pair and back with live music and reduced motion settings.");
         }
 
@@ -154,7 +154,7 @@ namespace DotyArcade.Runtime
             var second=InputSystem.AddDevice<Gamepad>();
             var firstGame=Pier;
             yield return RunOrder();
-            yield return Tap(East,North); At(ScreenName.Handoff);
+            yield return Tap(StartButton,North); At(ScreenName.Handoff);
             var snapshot=firstGame.CaptureCheckpoint();
             yield return Shot("01-switch");
             yield return Tap(East); At(ScreenName.Pause);
@@ -194,6 +194,16 @@ namespace DotyArcade.Runtime
                 game.S.Lead.Hand==2 && game.S.Mate.Hand==0 && game.S.Capacity==2,
                 "Co-op failed to resume the owner's solo save.");
             yield return Shot("05-chefs");
+            yield return PairTap(second,SelectButton); At(ScreenName.Playing);
+            Require(game.S.Page==PierPage.Deck,"Second chef opened the owner's plans.");
+            yield return Tap(SelectButton); At(ScreenName.Playing);
+            var plans=game.CaptureCheckpoint();
+            yield return PairTap(second,RightShoulder);
+            yield return PairTap(second,East); At(ScreenName.Playing);
+            Require(game.S.Page==PierPage.Plans && plans.SequenceEqual(game.CaptureCheckpoint()),
+                "Second chef moved or closed the owner's plans.");
+            yield return Tap(East); At(ScreenName.Playing);
+            Require(game.S.Page==PierPage.Deck,"B did not return to the pier.");
 
             // Different simultaneous analog directions followed by two independent routes.
             var left=game.S.Lead.Position; var right=game.S.Mate.Position;
@@ -211,7 +221,7 @@ namespace DotyArcade.Runtime
             InputSystem.QueueStateEvent(second,new GamepadState()); yield return Frames(5);
             Require(game.S.Lead.RunTo==Stop.Counter && game.S.Mate.RunTo==Stop.Oven,"Paired A did not choose both routes.");
             yield return Shot("06-routes");
-            yield return PairTap(second,East); At(ScreenName.Pause);
+            yield return PairTap(second,StartButton); At(ScreenName.Pause);
             var closed=game.CaptureCheckpoint();
             var clock=hub.ActiveSeconds;
             yield return Tap(West); At(ScreenName.Guide);

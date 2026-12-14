@@ -12,79 +12,150 @@ namespace DotyArcade.Games.PizzaPier
         {
             int chosen = S.Chosen, tab = chosen / 4;
             bool races = chosen >= Plans.Length;
-            Panel(194,104,1532,871,55,Blue,14);
-            p.Box(207,117,1506,845,44,Cream);
-            p.Box(207,117,1506,143,44,Coral); p.Box(207,203,1506,60,0,Coral);
-            for (int j = 0; j < 22; j++)
-                p.Box(207+68.45f*j,211,68.55f,79,34,j%2 == 0 ? Coral : Cream);
-            Text(game.Paired ? "Pier plans   ·   1P chooses" : "Pier plans",279,130,942,95,71,Cream,Align.Left);
-            p.Box(1304,146,338,75,36,Blue); Coin(1354,181,26);
-            Text(S.Cash.ToString("N0"),1398,147,217,68,42,Lemon,Align.Left);
-            for(int j = 0; j < Tabs.Length; j++)
+            Panel(103,82,900,907,53,Blue,12);
+            p.Box(114,93,878,885,44,Cream);
+            p.Box(114,93,878,113,43,Coral); p.Box(114,151,878,59,0,Coral);
+            for (int j=0;j<15;j++)
+                p.Box(114+58.53f*j,187,58.7f,68,29,j%2==0 ? Coral : Cream);
+            Text("Pier plans",157,95,422,93,70,Cream,Align.Left);
+            p.Box(626,111,326,67,34,Blue);
+            Coin(670,144,24);
+            Text(S.Cash.ToString("N0"),710,111,212,63,41,Lemon,Align.Left);
+            for(int j=0;j<Tabs.Length;j++)
             {
-                float x = 269+j*278;
+                float x = 152+(j%3)*271, y = 271+(j/3)*60;
                 bool hot = j == tab;
-                p.Box(x,312,266,78,31,hot ? Blue : C(0xf1dfbe));
-                Text(Tabs[j],x+10,312,246,73,39,hot ? White : Blue);
+                p.Box(x,y,258,54,24,hot ? Blue : C(0xf1dfbe));
+                Text(Tabs[j],x+10,y,238,51,34,hot ? White : Blue);
             }
-            for(int j = 0; j < 4; j++)
+            for (int j=0;j<4;j++)
             {
-                int i = tab * 4 + j;
-                float y = 416+j*103;
-                bool selected = i==chosen;
-                var color = selected ? Blue : Teal;
-                if (selected)
+                int i = tab*4+j;
+                float y = 464+j*100;
+                bool focus = i == chosen;
+                if (focus)
                 {
-                    p.Box(260,y-6,772,99,29,Blue);
-                    p.Box(266,y,760,87,23,Lemon);
-                    p.Triangle(302,y+43,31,26,Blue,90);
+                    p.Box(144,y-6,817,97,29,Blue);
+                    p.Box(150,y,805,85,24,Lemon);
+                    p.Triangle(184,y+43,29,23,Blue,90);
                 }
-                else p.Box(267,y,758,87,23,C(0xf6eacf));
-                Text(races ? Races[j].Name : Plans[i].Name,337,y+1,348,80,38,color,Align.Left);
+                else p.Box(150,y,805,85,24,C(0xf6eacf));
+                Text(races ? Races[j].Name : Plans[i].Name,220,y+2,369,81,40,focus ? Blue : Teal,Align.Left);
                 if (races)
                 {
-                    bool done = S.BestTime[j] > 0;
-                    if (done) p.Star(737,y+44,46,Coral);
-                    Text(done ? (S.BestTime[j]/60f).ToString("0.0") + "s best" : MinSec(Races[j].Limit)+"s",
-                         787,y,210,82,32,Blue,Align.Right);
+                    bool done = S.BestTime[j]>0;
+                    if (done) p.Star(664,y+46,46,Coral);
+                    Text(done ? (S.BestTime[j]/60f).ToString("0.0")+"s best" : MinSec(Races[j].Limit)+"s",
+                         716,y+1,204,82,35,Blue,Align.Right);
+                    continue;
                 }
-                else
+                int cap = Plans[i].Costs.Length;
+                if (cap>3)
                 {
-                    for(int k = 0; k < 3; k++)
-                        p.Star(710+k*38,y+44,34,S.Rank[i]>k ? Coral : C(0xc4ae84));
-                    if (game.Price(i)>0) Coin(858,y+43,18);
-                    Text(game.Price(i)>0 ? game.Price(i).ToString() : "Max",880,y,111,83,34,Blue,Align.Right);
+                    bool complete=S.Rank[i]==cap;
+                    p.Box(577,y+17,148,52,24,complete ? Coral : C(0xfff9e7));
+                    p.Star(607,y+43,34,complete ? Lemon : Coral);
+                    Text(S.Rank[i]+" / "+cap,632,y+17,78,50,29,complete ? Cream : Blue);
                 }
+                else for (int k=0;k<cap;k++)
+                {
+                    bool justBought = focus && stage.Receipt>0 && !game.Reduced && S.Rank[i]==k+1;
+                    float pulse = justBought ? 10*Mathf.Abs(Mathf.Sin(stage.Receipt*6)) : 0;
+                    p.Star(613+k*42,y+43,36+pulse,S.Rank[i]>k ? Coral : C(0xc4ae84));
+                }
+                int price = game.Price(i);
+                if (price>0) Coin(775,y+45,19);
+                Text(price>0 ? price.ToString("N0") : "Max",804,y+1,118,82,35,Blue,Align.Right);
             }
-            p.Box(1059,415,591,399,35,Blue);
+            Key(201,915,B,C(0xffa1a5));
+            Text("Back to pier",259,874,218,77,32,Blue,Align.Left);
+            if (game.ShowButtonHints)
+                Text(game.Keyboard ? "Q / E    Tabs        Up / down    Choose" : "LB / RB    Tabs        Up / down    Choose",
+                     478,874,455,77,30,Teal,Align.Right);
+            else
+                Text(game.Paired ? "1P chooses" : S.Built+" / "+TotalUpgrades+" upgrades",
+                     534,874,383,77,32,Teal,Align.Right);
+            PlanDetails(chosen,races);
+        }
+
+        static readonly string[] Directions = { "West", "East", "Back", "Front" };
+        string ExpansionSize(int chosen, bool max)
+        {
+            var plan = (Plan)chosen;
+            int level = S.Level(plan);
+            float add = max ? 0 : Extension(plan,level+1) - Extension(plan,level);
+            float width = S.Width + (plan<=Plan.Sub ? add : 0);
+            float depth = S.Depth + (plan>Plan.Sub ? add : 0);
+            return Directions[chosen-StandardPlans]+"   ·   "+width.ToString("0.0")+" × "+depth.ToString("0.0")+" m";
+        }
+        void PlanDetails(int chosen, bool race)
+        {
             string need = game.Requirement(chosen);
-            bool max = !races && game.Price(chosen) == 0;
-            bool enough = races || S.Cash >= game.Price(chosen);
-            string title, body, action;
-            if (races)
+            int price = race ? 0 : game.Price(chosen);
+            bool max = !race && price == 0, enough = S.Cash>=price;
+            string title, body, action, banner;
+            if (race)
             {
-                var race = Races[chosen%4];
-                title = race.Reward + " bonus coins";
-                body = race.Task + " in " + MinSec(race.Limit) + " seconds. Keep what you earn, even if time runs out.";
+                var target = Races[chosen%4];
+                title = target.Name;
+                banner = target.Reward+" bonus coins";
+                body = target.Task + " in " + MinSec(target.Limit) + " seconds. Keep what you earn, even if time runs out.";
                 action = "Start race";
             }
             else
             {
-                title = max ? "Fully upgraded" : S.Rank[chosen] == 0 ? "New on the pier" : "Level " + (S.Rank[chosen]+1);
+                var plan=(Plan)chosen;
+                bool expand = plan>=Plan.Surf && plan<=Plan.Seal;
+                int level = S.Rank[chosen];
+                title = Plans[chosen].Name;
+                banner = expand ? ExpansionSize(chosen,max) : max ? "Fully upgraded" : level==0 ? "New on the pier" : "Next up   ·   Level "+(level+1);
                 body = Plans[chosen].Description;
-                action = max ? "All done!" : !enough ? "Need "+(game.Price(chosen)-S.Cash)+" more coins" :
-                         S.Rank[chosen]==0 ? "Build for "+game.Price(chosen) : "Upgrade for "+game.Price(chosen);
+                int next=max ? level : level+1;
+                if (plan==Plan.Tray) banner="Carry "+(2+next)+" pizzas";
+                if (plan==Plan.Wheels) banner="Speed   ·   "+(4.75f+.7f*next).ToString("0.0")+" m/s";
+                if (plan==Plan.Oven || plan==Plan.Twin) banner="Rack for "+(2+next+Mathf.Max(0,next-3))+" pizzas";
+                if (plan>=Plan.SurfDining && plan<=Plan.SealDining)
+                    banner=(2*next)+" seats   ·   "+(S.Seating+2*(next-level))+" across patios";
+                if (plan>=Plan.SurfTeam && plan<=Plan.SealTeam)
+                    banner="Service   ·   "+(next+S.Level(Plan.BakeCart))+" per trip";
+                if (plan==Plan.BakeCart) banner=S.Hired+" / 4 patio servers";
+                if (plan==Plan.Tips) banner="+"+(15*next)+" per order";
+                if (plan==Plan.Ads) banner=(10*next)+"% faster returns";
+                if (plan==Plan.Fireworks) banner="+"+(10*next)+"% on every sale";
+                action = max ? "Fully upgraded" : !enough ? "Need "+(price-S.Cash).ToString("N0")+" more coins" :
+                         (expand ? "Expand for " : level==0 && plan>=Plan.SurfTeam && plan<=Plan.SealTeam ? "Hire for " :
+                             level==0 ? "Build for " : "Upgrade for ")+price.ToString("N0");
+                if (stage.Receipt>0 && S.Hint==0)
+                {
+                    bool hired=plan>=Plan.SurfTeam && plan<=Plan.SealTeam && level==1;
+                    banner = (expand ? "Pier expanded!" : hired ? "Hired!" : level==1 ? "Built!" : "Upgraded!")+"   ·   Level "+level;
+                    if (stage.Milestone)
+                    {
+                        banner = plan==Plan.Light ? "The bay is glowing!" : plan==Plan.Ferris ? "Carnival night!" : "Showtime!";
+                        body = plan==Plan.Light ? "The Boardwalk is open! Try gelato and send pizzas by balloon." :
+                            plan==Plan.Ferris ? "The wheel is spinning! Every sale now earns 25% more." :
+                            "Your crew is celebrating! Look for the party float beside the lighthouse.";
+                    }
+                    if (S.Built==TotalUpgrades) banner="All "+TotalUpgrades+" upgrades!";
+                }
             }
-            Text(title,1100,445,509,65,44,Lemon);
-            p.Label(body,1114,521,480,165,35,Cream,Align.Center,false,wrap:true);
+            bool purchased = stage.Receipt>0 && S.Hint==0;
+            Panel(1149,62,534,77,38,purchased ? Mint : Blue);
+            if (purchased)
+            {
+                p.Star(1150,99,63,Lemon,-16);
+                p.Star(1682,99,63,Lemon,16);
+            }
+            Text(banner,1180,63,472,71,40,purchased ? Blue : Lemon);
+            Panel(1044,664,752,325,42,Blue,11);
+            Text(title,1080,676,680,68,49,Lemon);
+            p.Label(body,1091,752,658,113,34,Cream,Align.Center,false,wrap:true);
             bool can = need=="" && enough && !max;
-            p.Box(1099,706,510,75,31,can ? Mint : S.Hint>0 ? C(0xf39777) : C(0xbbd4d3));
-            if (can) Key(1160,745,A,White);
-            Text(need==""?action:need,can?1210:1115,707,can?374:476,71,34,Blue);
-            Key(342,889,"Y",Lemon); Text("Back to pier",393,845,264,82,33,Blue,Align.Left);
-            Text("Left / right    Change tab",682,845,460,82,32,Blue);
-            Text("Up / down    Choose",1216,845,374,82,32,Blue);
+            p.Box(1112,883,616,76,35,can ? Mint : max ? Lemon : S.Hint>0 ? C(0xffad8a) : C(0xd1e3df));
+            if (can) Key(1194,923,A,White);
+            Text(need==""?action:need,can?1247:1140,884,can?421:560,71,37,Blue);
         }
+
         void Result()
         {
             bool final = S.Page == Page.Festival, carnival = S.Page == Page.Parade, won = S.Page != Page.Missed;
@@ -127,7 +198,7 @@ namespace DotyArcade.Games.PizzaPier
             else
             {
                 Key(642,767,A,Mint); Text("Retry",711,722,189,81,41,Blue);
-                Key(1005,767,"Y",Lemon); Text("Back to pier",1062,722,292,81,41,Blue);
+                Key(1005,767,B,C(0xffa1a5)); Text("Back to pier",1062,722,292,81,41,Blue);
             }
         }
     }

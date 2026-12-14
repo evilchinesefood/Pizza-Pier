@@ -6,6 +6,7 @@ using DotyArcade.Saves;
 using DotyArcade.Sdk;
 using DotyArcade.Shell;
 using Screen = DotyArcade.Shell.Page;
+using PierPage = DotyArcade.Games.PizzaPier.Page;
 
 internal static partial class Program
 {
@@ -21,8 +22,10 @@ internal static partial class Program
             {
                 var game = Mount(solo);
                 Visit(game); Visit(game); Select(game, (int)Plan.Tray);
+                var shopping = game.CaptureCheckpoint();
                 Leave(solo);
                 var point = solo.Slot(PierIndex).Current;
+                Check(shopping.SequenceEqual(point.Payload), "save and return changed the selected purchase");
                 helperDigest = point.Digest;
                 helperBytes = point.Payload;
             }
@@ -50,6 +53,24 @@ internal static partial class Program
                 Join();
                 var g = (PizzaPierGame)hub.Active;
                 Check(g.Paired && g.S.Capacity == 2 && g.S.Served == 0, "helper save leaked");
+                var view = new InputFrame { Select = true };
+                var back = new InputFrame { B = true };
+                hub.Step(0,default,second:view);
+                Check(g.S.Page == PierPage.Deck && !g.Paused, "partner opened plans");
+                hub.Step(Dt,view);
+                Check(g.S.Page == PierPage.Plans && hub.Screen == Screen.Playing, "owner View did not reach plans");
+                var plans = g.CaptureCheckpoint();
+                hub.Step(Dt,default,second:back);
+                hub.Step(Dt,default,second:view);
+                hub.Step(Dt,default,second:new InputFrame { RightBumper = true });
+                Check(plans.SequenceEqual(g.CaptureCheckpoint()), "partner moved or closed owner plans");
+                Keys(Command.Menu);
+                Check(hub.Screen == Screen.Pause && g.Paused, "Menu did not pause from plans");
+                Keys(Command.Back);
+                Check(hub.Screen == Screen.Playing && !g.Paused && plans.SequenceEqual(g.CaptureCheckpoint()),
+                      "resuming dismissed owner plans");
+                hub.Step(Dt,back);
+                Check(g.S.Page == PierPage.Deck && !g.Paused, "owner B did not return to the pier");
                 hub.Step(Dt,A,second:A);
                 for(int i=0;i<40;i++) hub.Step(Dt,default);
                 Check(g.S.Lead.Hand == 1 && g.S.Mate.Hand == 1 && g.S.Ticks == 41, "simultaneous orders");
@@ -101,6 +122,9 @@ internal static partial class Program
                       history.Awards.Count(x => x.Id == "first-build") == 1, "helper activity or award attribution");
                 var solo = Mount(helper);
                 Check(!solo.Paired && solo.S.Capacity == 3 && solo.S.Mate.Hand == 0, "partner solo mismatch");
+                Check(solo.S.Page == PierPage.Plans && solo.S.Chosen == (int)Plan.Tray &&
+                      helperBytes.SequenceEqual(solo.CaptureCheckpoint()), "partner solo lost its shopping session");
+                ClosePlans(solo);
                 Leave(helper);
             }
             using (var solo = Enter(folder, 0))

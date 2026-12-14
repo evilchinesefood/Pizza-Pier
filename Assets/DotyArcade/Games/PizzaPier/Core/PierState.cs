@@ -12,13 +12,15 @@ namespace DotyArcade.Games.PizzaPier
         public static Spot operator *(Spot p, float f) => new Spot(p.X * f, p.Z * f);
         public float Length => MathF.Sqrt(X * X + Z * Z);
         public Spot Unit => Length < .001f ? default : this * (1 / Length);
-        public Spot OnDeck => new Spot(Math.Clamp(X, -PierState.EdgeX, PierState.EdgeX),
-                                      Math.Clamp(Z, -PierState.EdgeZ, PierState.EdgeZ));
+
     }
 
     // Values in these enums are part of checkpoint format 1. Append only with a migration.
-    internal enum Stop { None, Oven, Twin, Fizz, Counter, Picnic, Boat, Balloon, Scoop }
-    internal enum Plan { Oven, Twin, Basil, Fizz, Tray, Wheels, Porter, Gull, Picnic, Boat, Band, Light, Gelato, Balloon, Prize, Ferris }
+    internal enum Stop { None, Oven, Twin, Fizz, Counter, Picnic, Boat, Balloon, Scoop, Surf, Sub, Palms, Seal,
+        SurfDining, SubDining, PalmDining, SealDining }
+    internal enum Plan { Oven, Twin, Basil, Fizz, Tray, Wheels, Porter, Gull, Picnic, Boat, Band, Light, Gelato, Balloon, Prize, Ferris,
+        Surf, Sub, Palms, Seal, SurfDining, SubDining, PalmDining, SealDining,
+        SurfTeam, SubTeam, PalmTeam, SealTeam, BakeCart, Tips, Ads, Fireworks }
     internal enum Boost { Turbo, Double, Infinite, Soda, Toss, Gold, None }
     internal enum Page { Deck, Plans, Won, Missed, Festival, Parade }
     internal enum Rush { Lunch, Drinks, Picnic, Regatta, None }
@@ -30,9 +32,10 @@ namespace DotyArcade.Games.PizzaPier
         public readonly Spot From, To;
         public readonly string Label;
         public readonly int Count;
-        public PierEvent(ActionKind kind, Spot from, Spot to, string label, int count)
+        public readonly Stop Destination;
+        public PierEvent(ActionKind kind, Spot from, Spot to, string label, int count, Stop destination = Stop.None)
         {
-            Kind = kind; From = from; To = to; Label = label; Count = count;
+            Kind = kind; From = from; To = to; Label = label; Count = count; Destination = destination;
         }
     }
 
@@ -57,7 +60,7 @@ namespace DotyArcade.Games.PizzaPier
         public Cook(int seat, Spot start) { Seat = seat; Position = start; }
     }
 
-    internal sealed class PierState
+    internal sealed partial class PierState
     {
         public const int Hz = 60, Ceiling = 99999999, ComboWindow = 6 * Hz;
         public const float EdgeX = 5.28f, EdgeZ = 2.78f;
@@ -80,15 +83,20 @@ namespace DotyArcade.Games.PizzaPier
         public int Relayed, Cash, Served, StaffPies, Combos, BestCombo, ComboLeft;
         public int PaidDrinks, Desserts, Collected, StaffHand, StaffDelay, Chosen, Hint;
         public Page Page;
-        public readonly int[] Rank = new int[16];
+        public const int StandardPlans = (int)Plan.Surf, Extensions = 4;
+        public readonly int[] Rank = new int[(int)Plan.Fireworks+1];
         public readonly int[] Stock = { 2, 0 }, OvenTime = new int[2];
-        public readonly Ticket[] Orders = { new Ticket(), new Ticket(), new Ticket(), new Ticket() };
-        public Ticket Order(Stop stop) => Orders[(int)stop - (int)Stop.Counter];
+        public readonly Ticket[] Orders = {
+            new Ticket(), new Ticket(), new Ticket(), new Ticket(),
+            new Ticket(), new Ticket(), new Ticket(), new Ticket(),
+            new Ticket(), new Ticket(), new Ticket(), new Ticket()
+        };
+        public Ticket Order(Stop stop) => Orders[stop >= Stop.Surf ? 4 + (stop - Stop.Surf) : stop - Stop.Counter];
         public int Level(Plan plan) => Rank[(int)plan];
         public bool Has(Plan plan) => Level(plan) > 0;
         public int Capacity => 2 + Level(Plan.Tray);
-        public int Shelves(int oven) => 2 + Rank[oven];
-        public int BakeTime(int oven) => (oven == 0 ? 98 : 108) - 18 * Rank[oven];
+        public int Shelves(int oven) => 2 + Rank[oven] + Math.Max(0,Rank[oven]-3);
+        public int BakeTime(int oven) => (oven == 0 ? 98 : 108) - 18*Math.Min(Rank[oven],3) - 8*Math.Max(0,Rank[oven]-3);
         public int ComboCap => 5 + 2 * Level(Plan.Band);
         public float Speed => (4.75f + .7f * Level(Plan.Wheels)) * (Active(Boost.Turbo) ? 1.68f : 1);
         public int CoinValue => 12 + Level(Plan.Basil) * 3 + 2 * Level(Plan.Light);

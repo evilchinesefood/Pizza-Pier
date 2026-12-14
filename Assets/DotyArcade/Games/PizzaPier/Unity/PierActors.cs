@@ -62,7 +62,7 @@ namespace DotyArcade.Games.PizzaPier
             actor.Right = Model("Paws",m => Foot(m,false),V(.18f,0,0),parent:parent);
             if (tray)
             {
-                actor.Stack = Stack(parent,V(.722f,.675f,-.176f),.857f);
+                actor.Stack = Stack(parent,V(.722f,.675f,-.176f),.857f,cook ? 10 : 6);
                 if (cook) actor.Cone = Model("Cone",Gelato,default,.989f,parent:parent);
                 actor.Cup = Model("Soda",Cup,V(-.566f,.583f,-.292f),.926f,parent:parent);
             }
@@ -147,6 +147,7 @@ namespace DotyArcade.Games.PizzaPier
             }
             ring.localPosition = point - V(0,.012f,0);
             actor.Stack.Set(cook.Hand);
+            actor.Stack.Root.localScale = V(.857f,.857f*Mathf.Min(1,6f/Mathf.Max(cook.Hand,1)),.857f);
             Show(actor.Cup,cook.Hand>0 && (cook.Drinks>0 || S.Active(Boost.Soda)));
             Show(actor.Cone,cook.Scoops>0);
             float speed = (cook.Position-last).Length;
@@ -200,7 +201,7 @@ namespace DotyArcade.Games.PizzaPier
                 float travel = 1-Mathf.SmoothStep(0,1,servedAgo);
                 var spot = leaving ? V(7.851f+2.58f*servedAgo,.081f,-1.38f*Mathf.Min(1,servedAgo*2)) :
                     V(7.856f+(j+travel)*1.218f,.072f,.061f);
-                Pose(a,spot,leaving ? -58 : 39,clock,servedAgo < 1 ? dt*1.92f : 0,dt);
+                Pose(a,spot+V(S.East,0,0),leaving ? -58 : 39,clock,servedAgo < 1 ? dt*1.92f : 0,dt);
             }
             for (int i = 0; i < guests.Length; i++)
             {
@@ -211,7 +212,7 @@ namespace DotyArcade.Games.PizzaPier
                 Guest(a,kind,heads[kind],bodies[kind]);
                 float side = i*2-1;
                 float rest = S.Orders[1].Ready || game.Reduced ? 0 : .12f*Mathf.Abs(Mathf.Sin(6*clock));
-                Pose(a,V(4.18f+1.19f*side,.184f+rest,3.953f),side*44,clock,0,dt);
+                Pose(a,V(4.18f+1.19f*side,.184f+rest,3.953f+S.North),side*44,clock,0,dt);
             }
         }
     }
