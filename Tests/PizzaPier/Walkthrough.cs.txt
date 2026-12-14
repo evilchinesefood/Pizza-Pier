@@ -1,0 +1,277 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.Collections;
+using System.Linq;
+using DotyArcade.Games.PizzaPier;
+using DotyArcade.Games.PokemonWorld3D;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Profiling;
+using UnityEngine.SceneManagement;
+using static UnityEngine.InputSystem.LowLevel.GamepadButton;
+using ShellPage = DotyArcade.Shell.Page;
+using PierPage = DotyArcade.Games.PizzaPier.Page;
+
+namespace DotyArcade.Runtime
+{
+    // Copied into the preview project only. All play other than the labelled layout gallery
+    // uses an assigned virtual gamepad. No polling physical devices or editing live slots.
+    public sealed partial class ArcadeBootstrap
+    {
+        PizzaPierGame Pier
+        {
+            get
+            {
+                Require(hub.Screen == ShellPage.Playing && hub.Active is PizzaPierGame && view is PizzaPierView,
+                        "Expected Pizza Pier. " + hub.Screen + " " + hub.Problem);
+                return (PizzaPierGame)hub.Active;
+            }
+        }
+
+        IEnumerator OpenPier(int index)
+        {
+            if (hub.ContinueFocused) yield return Tap(DpadDown);
+            yield return FocusModule(index);
+            yield return Tap(South,South); yield return Settle();
+            ModuleStage(index,true);
+            Require(Pier.S != null && Camera.allCamerasCount == 1, "Expected one gameplay camera.");
+            var score = ((PizzaPierView)view).Score;
+            Require(score && score.name=="Quayside" && score.length>76, "Original music unavailable.");
+            foreach (string fx in new[]{"serve","bake","boost","build","miss","dash","win","collect","combo"})
+                Require(Resources.Load<AudioClip>("PizzaPier/Audio/"+fx), "Missing effect "+fx);
+        }
+
+        IEnumerator PierExit(int index)
+        {
+            yield return Tap(StartButton,DpadUp,South); yield return Settle();
+            ModuleStage(index,false);
+            Require(Camera.allCamerasCount==1 && sound.Track==0,"Menu camera or music did not return.");
+        }
+
+        IEnumerator PizzaWalk(int index, string scenario)
+        {
+            Require(testing && runMode=="module" && !hub.Guest && !hub.HasSave && index>=0,
+                    "Expected isolated player and empty slot.");
+            Require(Application.companyName=="Ayers Family Pizza Pier Preview" &&
+                    Application.identifier=="com.dotyfamily.arcade.pizzapierpreview" &&
+                    Application.persistentDataPath.Contains("Ayers Family Pizza Pier Preview") &&
+                    storage.Contains("DotyTests"),"Preview desktop data is not isolated.");
+            results.AppendLine("PREVIEW isolated desktop storage and disposable input / "+scenario);
+            yield return OpenPier(index);
+            if (scenario=="gallery") yield return PierGallery();
+            if (scenario=="handoff") yield return PierHandoff(index);
+            if (scenario=="campaign") yield return PierCampaign(index);
+            if (scenario=="races") yield return PierRaces(index);
+            if (hub.Active!=null) yield return PierExit(index);
+            results.AppendLine("PASS Pizza Pier "+scenario);
+        }
+        IEnumerator RunOrder(bool dash=false)
+        {
+            Require(Pier.S.Page==PierPage.Deck,"Expected open deck.");
+            yield return Tap(South);
+            if (dash && Pier.S.RunTo!=Stop.None && Pier.S.DashWait==0) yield return Tap(West);
+            float limit=Time.realtimeSinceStartup+9;
+            while (Pier.S.RunTo!=Stop.None && Pier.S.Page==PierPage.Deck)
+            {
+                Require(Time.realtimeSinceStartup<limit,"Route stuck: "+Pier.S.RunTo);
+                yield return null;
+            }
+        }
+
+        IEnumerator OrderPlan(int id, string capture=null)
+        {
+            yield return Tap(North);
+            Require(Pier.S.Page==PierPage.Plans,"Build input failed.");
+            for(int i=0;i<4 && Pier.S.Chosen/4!=id/4;i++) yield return Tap(DpadRight);
+            for(int i=0;i<4 && Pier.S.Chosen%4!=id%4;i++) yield return Tap(DpadDown);
+            Require(Pier.S.Chosen==id,"Unable to select "+id);
+            int level=id<12 ? Pier.S.Rank[id] : 0;
+            if (capture!=null) yield return Shot(capture);
+            yield return Tap(South);
+            Require(id<12 ? Pier.S.Rank[id]==level+1 : (int)Pier.S.Challenge==id-12,"Could not purchase "+id);
+        }
+
+        IEnumerator PierGallery()
+        {
+            // Layout inspection fixtures are never used for campaign or controller evidence.
+            results.AppendLine("SYNTHETIC layout fixtures only.");
+            var s = new PierState { Cash=6487, Served=151, Chef=new Spot(-1.7f,-.43f), Hand=5, Drinks=5 };
+            for(int i=0;i<11;i++) s.Rank[i]=3;
+            s.Stock[0]=5; s.Stock[1]=4;
+            s.Orders[1].Open(5); s.Orders[1].Number=8;
+            s.Orders[2].Open(6); s.Orders[2].Number=5;
+            s.DropAt=new Spot(2.23f,.82f); s.Drop=Boost.Toss; s.DropLife=900;
+            s.Porter=new Spot(-3.9f,-1.02f); s.StaffHand=2;
+            s.Power[1]=811; s.Combos=s.BestCombo=8; s.ComboLeft=350;
+            Pier.Restore(PierSave.Write(s)); yield return Shot("fixture-expanded");
+            yield return Tap(North); yield return Shot("fixture-light");
+            yield return Tap(South); yield return Shot("fixture-finish");
+            yield return Tap(South); yield return Shot("fixture-free");
+            yield return Tap(North); yield return Shot("fixture-kitchen");
+            yield return Tap(DpadLeft); yield return Shot("fixture-races");
+        }
+
+        IEnumerator PierCampaign(int index)
+        {
+            var g=Pier;
+            yield return Shot("01-first-order");
+            yield return RunOrder();
+            Require(g.S.Hand==2,"Could not pick up pizzas.");
+            yield return Shot("02-carry");
+            yield return RunOrder();
+            Require(g.S.Served==2 && g.S.Cash==24,"First sale");
+            yield return Shot("03-boost");
+            yield return OrderPlan((int)Plan.Tray,"04-build");
+            yield return RunOrder();
+            Require(g.S.Active(Boost.Turbo),"First boost");
+            yield return Shot("05-turbo");
+            int stops=0;
+            bool party=false, skiff=false, entire=false;
+            while(!g.S.Won && ++stops<800)
+            {
+                int id=g.Recommended;
+                if (g.Requirement(id)=="" && g.Price(id)<=g.S.Cash)
+                {
+                    yield return OrderPlan(id,id==(int)Plan.Light?"10-lighthouse":null);
+                    results.AppendLine("UPGRADE "+(Plan)id+" at "+g.S.Served+" pies");
+                }
+                else yield return RunOrder(stops%2==0);
+                if(!party && g.S.Has(Plan.Picnic)) { party=true; yield return Shot("06-picnic"); }
+                if(!skiff && g.S.Orders[2].Number>0) { skiff=true; yield return Shot("07-boat"); }
+                if(!entire && g.S.Has(Plan.Band))
+                {
+                    entire=true;
+                    yield return Shot("08-crew");
+                    yield return Tap(North,DpadRight);
+                    yield return Shot("09-plans"); yield return Tap(North);
+                }
+            }
+            Require(g.S.Page==PierPage.Festival && g.Hud.Completed && g.S.Served>=PizzaPierGame.LightGoal &&
+                g.S.Orders[2].Number>=PizzaPierGame.BoatGoal && g.S.Orders[1].Number>=PizzaPierGame.TableGoal &&
+                g.S.Collected>0 && g.S.StaffPies>0,"Campaign did not finish.");
+            results.AppendLine($"WON {g.S.Served} player pies, {g.S.StaffPies} from Pip, {g.S.Collected} boosts, {g.S.Orders[1].Number} picnics, {g.S.Orders[2].Number} boats.");
+            yield return Shot("11-festival");
+            yield return Tap(South); yield return Shot("12-free-play");
+            results.AppendLine("CAMPAIGN "+trial.Report+" / "+trial.Frames+" frames / "+trial.BelowTarget+" over 33ms, includes captures.");
+            int served=g.S.Served;
+            yield return PierExit(index);
+            Require(g.S==null && hub.Slot(index).CanResume,"Did not release the completed session.");
+            yield return OpenPier(index);
+            Require(Pier.S.Won && Pier.S.Page==PierPage.Deck && Pier.S.Served==served,"Completed progress did not restore.");
+            yield return Shot("13-resumed");
+        }
+
+        IEnumerator PierRaces(int index)
+        {
+            foreach (var plan in new[]{Plan.Tray,Plan.Oven,Plan.Picnic,Plan.Fizz,Plan.Boat,Plan.Wheels})
+            {
+                while(Pier.S.Cash<Pier.Price((int)plan)) yield return RunOrder(true);
+                yield return OrderPlan((int)plan);
+            }
+            int cash=Pier.S.Cash;
+            yield return OrderPlan(12,"01-race-menu");
+            yield return Shot("02-lunch");
+            while (Pier.S.Page==PierPage.Deck) yield return null;
+            Require(Pier.S.Page==PierPage.Missed && Pier.S.Cash==cash,"Timeout took away earnings.");
+            yield return Shot("03-timeout");
+            yield return Tap(South);
+            for (int i=0;i<4;i++)
+            {
+                if(i>0) yield return OrderPlan(12+i);
+                Require((int)Pier.S.Challenge==i && Pier.S.Score==0,"Fresh race required.");
+                for(int n=0;n<120 && Pier.S.Page==PierPage.Deck;n++) yield return RunOrder(n%2==0);
+                Require(Pier.S.Page==PierPage.Won && Pier.S.Medals==i+1,"Could not win race "+i);
+                results.AppendLine("RACE "+(Rush)i+" won in "+Pier.S.BestTime[i]+" ticks.");
+                yield return Shot("0"+(4+i)+"-"+(Rush)i);
+                yield return Tap(South);
+            }
+            yield return PierExit(index);
+            yield return OpenPier(index);
+            Require(Pier.S.Medals==4,"Race records did not survive resume.");
+        }
+
+        IEnumerator PierHandoff(int index)
+        {
+            string player=hub.Player.Id;
+            var g=Pier;
+            yield return RunOrder();
+            yield return Tap(South,West);
+            var replacement=InputSystem.AddDevice<Gamepad>();
+            InputSystem.RemoveDevice(pad); pad=replacement; yield return Frames(5);
+            At(ShellPage.Reconnect);
+            var frozen=g.CaptureCheckpoint();
+            yield return Shot("01-reconnect");
+            Require(g.Paused && frozen.SequenceEqual(g.CaptureCheckpoint()),"Disconnected player advanced.");
+            yield return Tap(South); At(ShellPage.Pause);
+            Require(hub.ControllerId==pad.deviceId,"No device rebind");
+            yield return Tap(South);
+            OnApplicationPause(true); yield return Frames(); At(ShellPage.Reconnect);
+            var stopped=g.CaptureCheckpoint();
+            OnApplicationPause(false); yield return Frames(8); At(ShellPage.Reconnect);
+            Require(stopped.SequenceEqual(g.CaptureCheckpoint()) && hub.HasSave,"Suspension failed.");
+            yield return Tap(South,South);
+            for (int i=0;i<300 && g.S.Served<2;i++) yield return null;
+            Require(g.S.Served==2,"Could not finish the interrupted order.");
+            yield return OrderPlan((int)Plan.Tray);
+            InputSystem.QueueStateEvent(pad,new GamepadState { leftStick=Vector2.down });
+            yield return Frames(16);
+            InputSystem.QueueStateEvent(pad,new GamepadState());
+            yield return Frames(3);
+            Require(g.S.Chef.Z<-.3f,"Replacement stick failed to steer.");
+            yield return PierExit(index);
+            string hash=hub.Slot(index).Current.Digest;
+            yield return Tap(East,DpadRight,South,DpadRight,South); At(ShellPage.Library);
+            Require(hub.Player.Id!=player && !hub.HasSave && !hub.Guest,"Empty second player.");
+            yield return OpenPier(index);
+            yield return RunOrder(); yield return RunOrder();
+            Require(Pier.S.Cash==24 && Pier.S.Capacity==2,"Second player inherited the tray.");
+            yield return PierExit(index);
+            string other=hub.Slot(index).Current.Digest;
+            yield return Tap(East,DpadRight,South,DpadRight,DpadRight,DpadRight,South);
+            At(ShellPage.Library); Require(hub.Guest && !hub.HasSave,"Guest isolation");
+            yield return OpenPier(index); yield return RunOrder(); yield return RunOrder();
+            Require(Pier.S.Served==2 && !hub.HasSave,"Guest wrote a slot");
+            yield return Tap(StartButton,DpadUp,South,DpadRight,South); yield return Settle();
+            yield return Tap(East,DpadRight,South); At(ShellPage.Library);
+            Require(hub.Player.Id==player && hub.Slot(index).Current.Digest==hash,"First player's digest changed.");
+            yield return Tap(East,DpadRight,South,DpadRight,South);
+            Require(hub.Slot(index).Current.Digest==other,"Second player's digest changed.");
+            yield return OpenPier(index);
+            Require(Pier.S.Cash==24 && Pier.S.Capacity==2 && Pier.S.Served==2,"Second player's checkpoint");
+            yield return PierExit(index);
+            yield return Tap(East,DpadRight,South,DpadLeft,South);
+            Require(hub.Player.Id==player && hub.Slot(index).Current.Digest==hash,"Return to first player");
+            results.AppendLine("PASS controller reassignment, hold on suspension, two independent active saves and a guest order.");
+            int baseMeshes=0,baseMaterials=0;
+            long baseNative=0,baseManaged=0;
+            for (int i=1;i<=10;i++)
+            {
+                yield return FocusWorld();
+                yield return Tap(South,South); yield return Settle();
+                ModuleStage(WorldIndex,true);
+                if (i==1) { Sky(SkyScreen.Modes); yield return SelectSky("story"); }
+                Sky(SkyScreen.Field);
+                yield return PierExit(WorldIndex);
+                yield return OpenPier(index);
+                Require(Pier.S.Capacity==3 && Pier.S.Served==2 && Pier.S.Chef.Z<-.3f && hub.Player.Id==player,
+                        "Wrong resume after alternating titles.");
+                yield return PierExit(index);
+                yield return Resources.UnloadUnusedAssets();
+                GC.Collect(); yield return Frames(4);
+                var meshes=Resources.FindObjectsOfTypeAll<Mesh>();
+                var paints=Resources.FindObjectsOfTypeAll<Material>();
+                Require(!meshes.Any(x=>x.name.StartsWith("Pizza Pier · ")) &&
+                        !paints.Any(x=>x.name.StartsWith("Pizza Pier · ")) &&
+                        GameObject.Find("Pizza Pier")==null && SceneManager.sceneCount==1,"Retained game objects.");
+                long native=Profiler.GetTotalAllocatedMemoryLong(), managed=Profiler.GetMonoUsedSizeLong();
+                results.AppendLine($"SWITCH {i} native {native} managed {managed} meshes {meshes.Length} materials {paints.Length}");
+                if (i==4) { baseMeshes=meshes.Length; baseMaterials=paints.Length; baseNative=native; baseManaged=managed; }
+                if (i>5) Require(meshes.Length==baseMeshes && paints.Length==baseMaterials &&
+                                native-baseNative<=2097152 && managed-baseManaged<=1048576,"Growing allocations.");
+            }
+            results.AppendLine("PASS ten round trips between titles, scene, camera, memory and audio checks.");
+        }
+    }
+}
+#endif

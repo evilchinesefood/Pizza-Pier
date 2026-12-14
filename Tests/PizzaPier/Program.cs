@@ -60,6 +60,7 @@ internal static partial class Program
     static void Main()
     {
         EdgeCases();
+        LibraryChecks();
         var seat = new Seat();
         var g = new PizzaPierGame();
         g.Start(seat.Context());
