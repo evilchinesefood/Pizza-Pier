@@ -99,9 +99,11 @@ namespace DotyArcade.Games.PizzaPier
             if (serve || e.Kind == ActionKind.Boost)
             {
                 int count = serve ? 4 : 8;
+                var origin = Place(e.To);
+                if (serve) origin += e.To.Z < -2 ? V(0,0,-1.86f) : e.To.Z > 2 ? V(0,0,1.33f) : V(1.49f,0,0);
                 for (int i = 0; i < count; i++)
-                    Launch(coins[coinIndex++ % coins.Length],Place(e.To,.799f),
-                        Place(e.To,2.32f)+Polar(i*2.4f,.76f),.612f+.059f*i,.63f,.591f,210+i*29);
+                    Launch(coins[coinIndex++ % coins.Length],origin+V(0,.799f,0),
+                        origin+V(0,2.32f,0)+Polar(i*2.4f,.76f),.612f+.059f*i,.63f,.591f,210+i*29);
             }
             int pops = e.Kind == ActionKind.Win ? 48 : e.Kind == ActionKind.Buy || e.Kind == ActionKind.Boost ? 24 :
                 e.Kind == ActionKind.Combo ? 11 : e.Kind == ActionKind.Dash ? 5 : 0;

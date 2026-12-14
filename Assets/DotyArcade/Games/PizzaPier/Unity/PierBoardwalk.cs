@@ -155,8 +155,8 @@ namespace DotyArcade.Games.PizzaPier
                 float land = !order.Ready && !game.Reduced ? Mathf.Clamp01((88-order.Cooldown)/88f) : 0;
                 Show(balloon,order.Ready || (!game.Reduced && (launch<1 || land>0)));
                 float away = launch - land;
-                balloon.localPosition = V(-1.519f-3.75f*away,.314f+.064f*Mathf.Sin(clock*3.16f)+4*away,
-                                          -4.79f-6.811f*away);
+                balloon.localPosition = V(-1.519f-11.85f*away,.314f+.064f*Mathf.Sin(clock*3.16f)+away*(2+8.4f*away),
+                                          -4.79f-1.958f*away);
                 balloon.localRotation = Q(0,-13+Mathf.Sin(clock*1.633f)*9,3*Mathf.Sin(clock*2));
                 mail.Set(land>0 ? 0 : order.Size-order.Remaining);
             }

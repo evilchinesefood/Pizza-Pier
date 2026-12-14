@@ -185,7 +185,7 @@ namespace DotyArcade.Games.PizzaPier
             if (S.Orders[3].Ready) Ticket(Stop.Balloon,new Vector3(-.54f,.795f,-3.717f),S.Orders[3].Remaining,0);
             else if (S.Has(Plan.Balloon))
             {
-                var next = ScreenPoint(new Vector3(-1.53f,.438f,-4.489f));
+                var next = ScreenPoint(new Vector3(-.961f,.715f,-3.864f));
                 Panel(next.x-96,next.y-24,192,48,24,Blue,3);
                 Text("Flight   "+MinSec(S.Orders[3].Cooldown)+"s",next.x-85,next.y-24,170,45,28,Cream);
             }
@@ -280,8 +280,9 @@ namespace DotyArcade.Games.PizzaPier
             if (noticeTime > 0)
             {
                 noticeTime -= dt;
-                Panel(103,838,675,68,33,Blue);
-                Text(notice,123,838,635,64,34,Lemon);
+                float width = Mathf.Clamp(54+notice.Length*18,192,S.Has(Plan.Balloon)?591:675);
+                Panel(103,838,width,68,33,Blue);
+                Text(notice,123,838,width-40,64,34,Lemon);
             }
             if (earningsTime > 0)
             {
