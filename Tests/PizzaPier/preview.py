@@ -48,7 +48,7 @@ def prepare():
     route = """
             if (id == "pizza-pier" && Environment.GetEnvironmentVariable("PIZZA_PIER_RUN") is string scenario &&
                 (scenario == "campaign" || scenario == "handoff" || scenario == "races" || scenario == "gallery" || scenario == "boardwalk" ||
-                 scenario == "family" || scenario == "coop"))
+                 scenario == "family" || scenario == "coop" || scenario == "profile"))
             {
                 yield return PizzaWalk(index,scenario);
                 yield break;
@@ -56,6 +56,7 @@ def prepare():
     (WORK / TRIAL).write_text(change((ROOT / TRIAL).read_text(), start, start + route))
     shutil.copyfile(Path(__file__).with_name("Walkthrough.cs.txt"), WORK / TRIAL.with_name("PizzaWalk.cs"))
     shutil.copyfile(Path(__file__).with_name("FamilyWalk.cs.txt"), WORK / TRIAL.with_name("PizzaFamily.cs"))
+    shutil.copyfile(Path(__file__).with_name("PizzaFrameProbe.cs.txt"), WORK / TRIAL.with_name("PizzaFrameProbe.cs"))
     verify()
 
 
@@ -75,6 +76,7 @@ def verify():
     print("Identical module files:", len(source), "SHA-256", digest.hexdigest(), flush=True)
     digest.update(Path(__file__).with_name("Walkthrough.cs.txt").read_bytes())
     digest.update(Path(__file__).with_name("FamilyWalk.cs.txt").read_bytes())
+    digest.update(Path(__file__).with_name("PizzaFrameProbe.cs.txt").read_bytes())
     digest.update(Path(__file__).read_bytes())
     digest.update((ROOT / TRIAL).read_bytes())
     digest.update((ROOT / "Assets/DotyArcade/Core/Catalog/Catalog.g.cs").read_bytes())
@@ -86,14 +88,21 @@ def verify():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "family", "coop", "module"])
+    parser.add_argument("task", choices=["prepare", "build", "campaign", "handoff", "races", "gallery", "boardwalk", "family", "coop", "profile", "module"])
+    parser.add_argument("--timing", action="store_true", help="Measure frame intervals in the preview only")
+    parser.add_argument("--no-app-nap", action="store_true", help="Pass -NSAppSleepDisabled YES for this Mac test only")
     parser.add_argument("--clips", action="store_true", help="Record short, game-only clips in the trial folder")
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=810)
     args = parser.parse_args()
+    if args.no_app_nap and (PLATFORM != "mac" or args.task in ("prepare", "build")):
+        parser.error("--no-app-nap applies only when launching a Mac trial.")
     env = os.environ.copy()
     env.pop("PIZZA_PIER_RUN", None)
     env.pop("PIZZA_PIER_CLIPS", None)
+    env.pop("PIZZA_PIER_TIMING", None)
+    if args.timing or args.task == "profile":
+        env["PIZZA_PIER_TIMING"] = "1"
     if args.clips:
         if args.task not in ("campaign", "boardwalk", "coop"):
             raise SystemExit("Clips are available for campaign, boardwalk and coop.")
@@ -119,9 +128,9 @@ def main():
         previous = set((WORK / "Artifacts").glob("*-module-*"))
         if args.task != "module":
             env["PIZZA_PIER_RUN"] = args.task
-        if args.task == "boardwalk":
-            # The complete real-time run lasts longer than the normal 350 second module check.
-            # Retain all player inspection and disposable-mode arguments with a longer timeout.
+        if args.task == "boardwalk" or args.no_app_nap:
+            # Keep all player inspection and isolation for the full run, which can exceed
+            # the standard 350 seconds, or for comparing the Mac process launch option.
             if not 640 <= args.width <= 5120 or not 360 <= args.height <= 2880:
                 raise ValueError("Choose a usable window size.")
             if PLATFORM == "mac":
@@ -132,18 +141,20 @@ def main():
             subprocess.run([sys.executable, "Scripts/player_check.py", str(data), "--development"],
                            cwd=WORK, env=env, check=True)
             token = uuid.uuid4().hex
-            name = f"{PLATFORM}-module-boardwalk-{token[:10]}"
+            name = f"{PLATFORM}-module-{args.task}-{token[:10]}"
             output = WORK / "Artifacts" / name
             output.mkdir(parents=True, exist_ok=False)
-            print("Full boardwalk trial at", output, flush=True)
-            subprocess.run([str(exe), "-screen-fullscreen", "0", "-screen-width", str(args.width),
+            print("Pizza Pier", args.task, "trial at", output, flush=True)
+            options = ["-NSAppSleepDisabled", "YES"] if args.no_app_nap else []
+            timeout = 1450 if args.task == "boardwalk" else 350
+            subprocess.run([str(exe), *options, "-screen-fullscreen", "0", "-screen-width", str(args.width),
                             "-screen-height", str(args.height), "-logFile", str(WORK / "Logs" / (name + ".log")),
                             "-dotyTest", "module", "-dotyOutput", str(output), "-dotyUpdateId", token,
-                            "-dotyGame", "pizza-pier"], env=env, cwd=WORK, check=True, timeout=1450)
+                            "-dotyGame", "pizza-pier"], env=env, cwd=WORK, check=True, timeout=timeout)
             report = (output / "trial.txt").read_text()
             print(report[-1300:])
             if not report.rstrip().endswith("RESULT PASS errors 0"):
-                raise SystemExit("Boardwalk trial incomplete.")
+                raise SystemExit(f"{args.task} trial incomplete.")
         else:
             arcade("player", "module", "--id", "pizza-pier", "--width", str(args.width), "--height", str(args.height))
         created = set((WORK / "Artifacts").glob("*-module-*")) - previous

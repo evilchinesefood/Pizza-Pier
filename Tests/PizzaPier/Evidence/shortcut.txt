@@ -1,0 +1,32 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.3.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.1.0
+PASS Library / 0
+CAPTURE 01-library
+PASS Details / 0
+CAPTURE 02-details
+PASS Playing / 0
+CAPTURE 03-play
+CAPTURE 04-action
+PASS Pause / 0
+CAPTURE 05-pause
+PASS Playing / 0
+PASS Reconnect / 0
+PASS Reconnect / 0
+PASS Playing / 0
+PASS Library / 1
+CAPTURE 06-saved
+PASS Confirm / 0
+PASS Library / 0
+PASS Players / 1
+PASS Library / 0
+PASS Playing / 0
+PASS Confirm / 0
+PASS Library / 1
+PASS Library / 2
+PASS Playing / 0
+CAPTURE 07-resume
+PASS Library / 1
+PASS Module entry, input, suspend, return, profile isolation, Guest, resume and scene cleanup.
+RESULT PASS errors 0

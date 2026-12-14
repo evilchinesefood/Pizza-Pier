@@ -58,9 +58,20 @@ namespace DotyArcade.Runtime
                     Application.persistentDataPath.Contains("Ayers Family Pizza Pier Preview") &&
                     storage.Contains("DotyTests"),"Preview desktop data is not isolated.");
             results.AppendLine("PREVIEW isolated desktop storage and disposable input / "+scenario);
+            PizzaFrameProbe clock=null;
+            if(Environment.GetEnvironmentVariable("PIZZA_PIER_TIMING")=="1")
+            {
+                clock=gameObject.AddComponent<PizzaFrameProbe>();
+                clock.Phase=() => {
+                    if(hub.Screen!=ShellPage.Playing || !(hub.Active is PizzaPierGame g) || g.S==null ||
+                       g.S.Page!=PierPage.Deck || g.Paused) return -1;
+                    return g.Paired ? 3 : g.S.Boardwalk ? 2 : g.S.Won ? 1 : 0;
+                };
+            }
             if (scenario=="family") yield return PierFamily(index);
             else yield return OpenPier(index);
             if (scenario=="coop") yield return PierControllers(index);
+            if (scenario=="profile") yield return PierComparison();
             if (scenario=="gallery")
             {
                 yield return PierGallery();
@@ -73,6 +84,12 @@ namespace DotyArcade.Runtime
             if (scenario=="boardwalk") yield return PierBoardwalk(index);
             if (scenario=="races") yield return PierRaces(index);
             if (hub.Active!=null) yield return PierExit(index);
+            if(clock)
+            {
+                clock.Report(results);
+                clock.Phase=null;
+                Destroy(clock);
+            }
             results.AppendLine("PASS Pizza Pier "+scenario);
         }
         // Optional, short in-engine clips. Sample only Pizza Pier frames and save their
@@ -177,6 +194,29 @@ namespace DotyArcade.Runtime
             s.Collected=22;
             Pier.Restore(PierSave.Write(s));
             yield return Frames(60); yield return Shot("fixture-carnival");
+        }
+
+        IEnumerator PierComparison()
+        {
+            // Both layouts run at the same size in the same process. Alternate to avoid
+            // confusing late-session delays with graphical load. Never used as campaign proof.
+            results.AppendLine("SYNTHETIC performance comparison only.");
+            var opening=Pier.CaptureCheckpoint();
+            yield return PierGallery();
+            var carnival=Pier.CaptureCheckpoint();
+            for (int i=0;i<6;i++)
+            {
+                bool full=(i%2)==0;
+                Pier.Restore(full?carnival:opening);
+                yield return Frames(6);
+                double start=Time.realtimeSinceStartupAsDouble;
+                int count=Time.frameCount;
+                while(Time.realtimeSinceStartupAsDouble-start<21) yield return RunOrder(true);
+                double average=(Time.frameCount-count)/(Time.realtimeSinceStartupAsDouble-start);
+                var row=$"PASS {i+1}  {(full?"full":"new")}  {average:F1} fps  focused {Application.isFocused}";
+                results.AppendLine(row);
+                Debug.Log(row);
+            }
         }
 
         IEnumerator PierCampaign(int index)

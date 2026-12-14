@@ -1,0 +1,171 @@
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, pizza-pier
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.175s
+
+OK
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, little-lantern
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, little-lantern
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, little-lantern
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 3 bundled games and 4 scenes: sunberry-isles, orbit-pop, pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, test-arcade
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, test-arcade
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, test-arcade
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 3 bundled games and 4 scenes: sunberry-isles, orbit-pop, pokemon-world-3d
+Verified 3 bundled games and 4 scenes: sunberry-isles, orbit-pop, pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, test-2-isles
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, test-2-isles
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, harbor-lights
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, harbor-lights
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, harbor-lights
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 2 bundled games and 3 scenes: pokemon-world-3d, pizza-pier
+Verified 1 bundled game and 2 scenes: pokemon-world-3d
+Verified 3 bundled games and 4 scenes: sunberry-isles, orbit-pop, pokemon-world-3d
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.039s
+
+OK
+Verified Skytrail 0.4.0, 221 actors, 8 world layers, 2 loops, 119 effects, cover, portraits and notices.
+Skytrail foliage verified. 348 tree placements, 5 variants, 10 reduced meshes.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS DesktopRename
+PASS IdentityAndGuestBoundary
+PASS LocalCheckpoints
+PASS RepeatedCheckpoint
+PASS ConditionalWrites
+PASS IntegrityAndFallback
+PASS TornWrites
+PASS StorageFailure
+PASS PayloadBoundary
+PASS DirectoryRecovery
+PASS Outages
+PASS LostReceipt
+PASS DivergentDevices
+PASS ServerChangedDuringRead
+PASS NewerSchema
+PASS Migration
+PASS BadBackup
+PASS OfflineAdvance
+PASS LateAcknowledgement
+PASS AccountSwitch
+PASS Concurrency
+PASS VerifiedRollback
+PASS BrokenLocalCopies
+PASS InvalidCachePath
+PASS PreviousAfterMigration
+PASS DamagedRemoteAdvance
+PASS ColdRecoveryWithDamage
+PASS FramingIntegrity
+PASS NewerEnvelope
+PASS InterruptedAccountChange
+30/30 scenarios passed, 554 assertions
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Fixed roster, Guest, settings and 22 avatars
+PASS DFY1 aliases, renames, earlier copies, stable derived IDs and dormant profiles
+PASS Invalid identities, corrupt bytes, truncation, unknown versions and prohibited edits
+PASS Pure v1 read, explicit v2 save, rollback guards and all four game journals
+PASS Simulated remote restore, retry, mixed-version backup, rollback and explicit conflict choice
+Family directory passed 435 assertions.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Local parent view, no game writes, no cloud retry, Guest and controller boundaries.
+PASS Family catalog, shelf focus, local resume, hidden sample saves and player isolation.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS No passive writes, Guest and provider exclusion
+PASS Profile isolation, UTC play time, rules, favorites, awards and discoveries
+PASS Invalid inputs, duplicate rejection and unchanged history
+PASS Earlier revision, stale writers and store disposal
+PASS Transient storage failure and retry
+PASS Damaged files and verified local fallback
+PASS Strict payload and future schema rejection
+PASS Per-title limits and reserved space for rules and play time
+PASS 1125 checks against isolated disposable local stores.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS: 149 checks for solo, two-seat routing, disconnection, suspend and trial isolation.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Passport
+PASS ActivityOrder
+PASS InvalidJournal
+PASS JournalRace
+PASS BlockedTarget
+PASS PairBedtimes
+PASS StaleRules
+PASS Guest
+PASS Handoff
+PASS FailedHandoff
+PASS StaleHandoff
+PASS Reminders
+PASS Bedtime
+PASS Together
+PASS PairLimit
+PASS BadContract
+PASS 290 Arcade family feature checks.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS: 176 checks including 10 alternating game sessions
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+Built 52 batches, 123,123 vertices, 57,047 triangles in 26.2 ms on .NET.
+Sunberry Isles passed 80 checks.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+Profiles passed. 1,510 starting movesets, 61 alternate forms, 324 matchups and 6 rival teams.
+Numeric cases passed. 906 stat values, 7 captures and 6 growth cases.
+All 14 handoff duels and 21 turn snapshots matched, including exact random consumption.
+Matched all 241,969 source capture thresholds by species, level, HP and status.
+Matched 756 source action traces, including all 251 learnable moves and Struggle.
+Source CPU outcomes and random streams matched for 68,403 duels and 456,823 turns. Longest was 90 turns.
+All 22,801 opponent pairings have a usable attacking option.
+Battle menu checks passed. Switching, simultaneous KOs, delayed hits, PP, traps, captures, healing, XP and lessons.
+Source menus matched for 68,403 duels and 355,947 turns. Longest was 54 turns.
+Matched 453 wild, lab and rematch party traces over 11,405 menu commands.
+Skytrail battle passed 1,590,390 checks in 2.8s.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Portable handoff and strict rejection (189)
+PASS Lifecycle, settings, guest and movement (42)
+PASS Three starters and practice battle snapshots (287)
+PASS Field probes, reachability, tunnel and travel (440)
+PASS Partner, scouting and habitat motion (24,598)
+PASS Story from departure through survey (3,262)
+PASS Campaign switching, restart and walking tour (279)
+PASS All 151 regular and 61 shiny forms through controller input (6,479)
+PASS Inventory, team, storage and healing (1,212)
+PASS Menus, guide, move previews and controller return paths (27,982)
+PASS Rival rematch, defeat and recovery (58)
+PASS Controller coverage and visible focus across every game screen (17)
+Skytrail core passed 12 suites, 64,845 assertions.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+SIMULATED backup drill. In-memory provider only. No CloudKit or network.
+PASS SIMULATED profile directory, two Sunberry slots and Orbit received four exact receipts
+PASS SIMULATED store relaunch retained distinct player positions, pickups and prior revisions
+PASS SIMULATED cold outage refused a replacement directory and wrote nothing
+PASS SIMULATED cold restore recovered four fixed profiles, both previous positions and Orbit history
+PASS SIMULATED outage stayed pending through relaunch, then retried once without changing player two
+PASS SIMULATED corrupt journals rejected, current and previous recovered from verified bytes
+PASS SIMULATED migration on a copy preserved the original and refused an older writer
+PASS SIMULATED isolated cache removed. Live account and hardware backup remain unverified.
+PASS command-line containment and repeatability checks
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Synthetic legacy and current snapshots. Invalid fixtures rejected.
+PASS Five cards. Dad resumed Sunberry Isles at 2/5, paused with B, saved and returned, then resumed again.
+PASS Mom, Thea, Rhea and Guest isolated. Existing identities and revisions preserved.
+PASS Each launch updated only the playing card’s activity. No Guest writes.
+Only disposable local copies were used for gameplay. No hardware or online backup tested.
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Synthetic snapshots verified after removal of the disposable source cache.
+PASS Active slots 0, other catalog slots untested 0, archived-only slots 1, earlier revisions resumed 0.
+No checkpoint for the target game in this copy. Other slots were left unplayed.
+PASS Active slots 2, other catalog slots untested 2, archived-only slots 1, earlier revisions resumed 2.
+PASS Per-player activity, pre-activity saves and exact service-key classification.
+PASS Incomplete, corrupt and rehashed corrupt fixtures rejected.
+PASS Guest isolation and unchanged snapshot bytes. Offline desktop rehearsal only.
+PASS 11 synthetic signing-metadata checks. No live signature tested.

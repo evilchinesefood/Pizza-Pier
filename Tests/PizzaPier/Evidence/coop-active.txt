@@ -1,0 +1,64 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.3.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.1.0
+PREVIEW isolated desktop storage and disposable input / coop
+PASS Library / 0
+PASS Playing / 0
+PASS Handoff / 0
+CAPTURE 01-switch
+PASS Pause / 0
+PASS Handoff / 0
+PASS Library / 1
+PASS Cancel and both directions of Save and Switch.
+PASS Details / 0
+CAPTURE 02-details
+PASS Guide / 0
+CAPTURE 03-guide
+PASS Join / 0
+PASS Join / 0
+PASS Details / 0
+PASS Join / 0
+CAPTURE 04-pair
+CAPTURE 05-chefs
+CAPTURE 06-routes
+PASS Pause / 0
+PASS Guide / 0
+PASS Pause / 0
+PASS Playing / 0
+CAPTURE 07-pass
+PASS Reconnect / 0
+PASS Reconnect / 0
+CAPTURE 08-helper-reconnect
+PASS Pause / 0
+PASS Playing / 0
+PASS Reconnect / 0
+PASS Reconnect / 0
+CAPTURE 09-owner-reconnect
+PASS Pause / 0
+PASS Playing / 0
+PASS Reconnect / 0
+PASS Playing / 0
+CAPTURE 10-team
+CAPTURE 10b-crew
+PASS Library / 1
+PASS Two analog directions, split service, relay, two controller replacements and suspend.
+PASS Passport / 0
+CAPTURE 11-passport
+PASS Discoveries / 0
+CAPTURE 12-discoveries
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+CAPTURE 13-solo
+PASS Library / 1
+PASS Players / 0
+PASS Library / 2
+PASS Passport / 0
+CAPTURE 14-helper-passport
+PASS Library / 2
+PASS Seat-specific awards, activity, shared-to-solo restore and byte-identical helper campaign.
+TIMING opening  152 frames  58.8 fps  152 focused  p95 ms: interval 17.00  update 2.00  through end 3.50  gap 16.50  above 33ms 1 (inside 0, gap 1)
+TIMING paired  589 frames  58.2 fps  589 focused  p95 ms: interval 17.25  update 0.75  through end 3.00  gap 16.50  above 33ms 6 (inside 0, gap 6)
+PASS Pizza Pier coop
+RESULT PASS errors 0

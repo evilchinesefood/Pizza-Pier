@@ -1,0 +1,98 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System;
+using System.Collections;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+namespace DotyArcade.Runtime
+{
+    // Development trial only. Measure the app's Update-to-end-of-frame window
+    // separately from the interval before the next Update. These are elapsed
+    // wall times and include the host. They are not hardware GPU timestamps.
+    [DefaultExecutionOrder(-9000)]
+    public sealed class PizzaFrameProbe : MonoBehaviour
+    {
+        sealed class Times
+        {
+            readonly int[] bins = new int[4001];
+            public double Sum;
+            public int Count;
+            public void Add(double ms)
+            {
+                Sum += ms; ++Count;
+                ++bins[Math.Clamp((int)(ms*4+.5),0,bins.Length-1)];
+            }
+            public double P95()
+            {
+                int n=0;
+                for(int i=0;i<bins.Length;i++)
+                {
+                    n+=bins[i];
+                    if(n>=Count*.95) return i*.25;
+                }
+                return 1000;
+            }
+        }
+
+        sealed class Window
+        {
+            readonly Times frame = new Times(), update = new Times(), render = new Times(), gap = new Times();
+            int focused, longFrame, slowInside, slowOutside;
+            public void Record(double elapsed, double managed, double throughEnd, bool focus)
+            {
+                if(focus) ++focused;
+                double outside=elapsed-throughEnd;
+                frame.Add(elapsed); update.Add(managed); render.Add(throughEnd); gap.Add(outside);
+                double budget=1000.0/30;
+                if(elapsed>budget) ++longFrame;
+                if(throughEnd>budget) ++slowInside;
+                if(outside>budget) ++slowOutside;
+            }
+            public void Write(string title,StringBuilder log)
+            {
+                if(frame.Count==0) return;
+                log.AppendFormat(CultureInfo.InvariantCulture,
+                    "TIMING {0}  {1} frames  {2:0.0} fps  {3} focused  p95 ms: interval {4:0.00}  update {5:0.00}  through end {6:0.00}  gap {7:0.00}  above 33ms {8} (inside {9}, gap {10})\n",
+                    title,frame.Count,1000*frame.Count/frame.Sum,focused,frame.P95(),update.P95(),render.P95(),gap.P95(),
+                    longFrame,slowInside,slowOutside);
+            }
+        }
+
+        readonly Window[] windows={new Window(),new Window(),new Window(),new Window()};
+        readonly string[] labels={"opening","lighthouse","carnival","paired"};
+        public Func<int> Phase;
+        int previous=-1;
+        bool focused;
+        long start, late, end;
+
+        IEnumerator Start()
+        {
+            var wait=new WaitForEndOfFrame();
+            while(true)
+            {
+                yield return wait;
+                end=Stopwatch.GetTimestamp();
+            }
+        }
+        void Update()
+        {
+            long now=Stopwatch.GetTimestamp();
+            if(previous>=0 && start<=late && late<=end && end<=now)
+            {
+                double ms=1000.0/Stopwatch.Frequency;
+                windows[previous].Record((now-start)*ms,(late-start)*ms,(end-start)*ms,focused);
+            }
+            previous=Phase?.Invoke()??-1;
+            focused=Application.isFocused;
+            start=now;
+        }
+        void LateUpdate() { late=Stopwatch.GetTimestamp(); }
+        public void Report(StringBuilder log)
+        {
+            for(int i=0;i<windows.Length;i++) windows[i].Write(labels[i],log);
+        }
+    }
+}
+#endif

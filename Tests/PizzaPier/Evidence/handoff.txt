@@ -1,0 +1,88 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.3.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.1.0
+PREVIEW isolated desktop storage and disposable input / handoff
+PASS Library / 0
+PASS Playing / 0
+PASS Reconnect / 0
+CAPTURE 01-reconnect
+PASS Pause / 0
+PASS Reconnect / 0
+PASS Reconnect / 0
+PASS Library / 1
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 2
+PASS Library / 1
+PASS Playing / 0
+PASS Library / 1
+PASS controller reassignment, hold on suspension, two independent active saves and a guest order.
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 1 native 80243432 managed 8286208 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 2 native 80245144 managed 7692288 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 3 native 80255680 managed 8368128 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 4 native 80259496 managed 7753728 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 5 native 80261800 managed 7757824 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 6 native 80256248 managed 7749632 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 7 native 80258096 managed 7757824 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 8 native 80259992 managed 7757824 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 9 native 80262256 managed 7761920 meshes 2 materials 64
+PASS Playing / 0
+PASS Library / 0
+PASS Library / 0
+PASS Playing / 0
+PASS Library / 1
+SWITCH 10 native 80256872 managed 7749632 meshes 2 materials 64
+PASS ten round trips between titles, scene, camera, memory and audio checks.
+PASS Pizza Pier handoff
+RESULT PASS errors 0

@@ -1,0 +1,23 @@
+CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
+PASS Corruption, input, replay, Guest, all pickups, upgrade limits, four races and cleanup.
+PASS Four real shell seats, Guest, cold local resume, reconnect, cancel, invalid and newer payloads.
+PASS Six original v1 snapshots, moved race cursor, victory and retry, cold resume and retained original.
+PASS Shared orders, seat attribution, passes, partner changes, Guest and two-seat replay.
+PASS Fresh start to 48 tiers. Lighthouse 122s, wheel 321s, max 578s. 1071 pizzas, 283 gelatos, 20 flights, 14 solo awards, 12 finds.
+PASS New two-chef game at 30 Hz to 48 upgrades, four medals and solo resume in 543s.
+PASS New two-chef game at 59 Hz to 48 upgrades, four medals and solo resume in 460s.
+PASS New two-chef game at 120 Hz to 48 upgrades, four medals and solo resume in 473s.
+PASS Family SDK cold pair, cancellation, two missing pads, paid relay, save-out, Passport and helper journal.
+PASS First order, build and turbo. Save 412 bytes
+6s  5 pies  4 coins  Oven
+11s  10 pies  4 coins  Picnic
+14s  14 pies  15 coins  Basil
+21s  21 pies  37 coins  Fizz
+31s  27 pies  5 coins  Boat
+38s  33 pies  19 coins  Porter
+43s  36 pies  55 coins  Wheels
+49s  39 pies  21 coins  Twin
+51s  47 pies  56 coins  Gull
+54s  57 pies  13 coins  Band
+128s  159 pies  10 coins  Light
+PASS Campaign, failure, retry and victory. 29942 checks.

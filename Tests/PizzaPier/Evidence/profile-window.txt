@@ -1,0 +1,28 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.3.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.1.0
+PREVIEW isolated desktop storage and disposable input / profile
+PASS Library / 0
+PASS Playing / 0
+SYNTHETIC performance comparison only.
+SYNTHETIC layout fixtures only.
+CAPTURE fixture-expanded
+CAPTURE fixture-light
+CAPTURE fixture-finish
+CAPTURE fixture-free
+CAPTURE fixture-boardwalk
+CAPTURE fixture-races
+CAPTURE fixture-carnival
+PASS 1  full  59.7 fps  focused True
+PASS 2  new  35.1 fps  focused True
+PASS 3  full  21.1 fps  focused True
+PASS 4  new  21.8 fps  focused True
+PASS 5  full  21.4 fps  focused True
+PASS 6  new  22.1 fps  focused True
+PASS Library / 1
+TIMING opening  1793 frames  26.6 fps  1793 focused  p95 ms: interval 76.00  update 0.75  through end 3.00  gap 75.00  above 33ms 870 (inside 0, gap 843)
+TIMING lighthouse  23 frames  53.1 fps  23 focused  p95 ms: interval 17.25  update 0.25  through end 1.00  gap 16.50  above 33ms 1 (inside 0, gap 1)
+TIMING carnival  2305 frames  34.6 fps  2305 focused  p95 ms: interval 72.00  update 1.00  through end 4.00  gap 70.00  above 33ms 647 (inside 0, gap 622)
+PASS Pizza Pier profile
+RESULT PASS errors 0

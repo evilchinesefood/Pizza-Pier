@@ -1,0 +1,117 @@
+Unity 6000.3.30f1 / OSXPlayer / Mac17,9 / 0.3.0 / module
+PASS Players / 0
+PASS Library / 0
+MODULE pizza-pier / 1.1.0
+PREVIEW isolated desktop storage and disposable input / boardwalk
+PASS Library / 0
+PASS Playing / 0
+CAPTURE 01-first-order
+CAPTURE 02-carry
+CAPTURE 03-boost
+CAPTURE 04-build
+CAPTURE 05-turbo
+CLIP opening 225 frames
+UPGRADE Oven at 5 pies
+UPGRADE Picnic at 10 pies
+CAPTURE 06-picnic
+UPGRADE Basil at 14 pies
+UPGRADE Fizz at 20 pies
+UPGRADE Boat at 28 pies
+UPGRADE Porter at 32 pies
+UPGRADE Wheels at 34 pies
+CAPTURE 07-boat
+UPGRADE Twin at 38 pies
+UPGRADE Gull at 45 pies
+UPGRADE Band at 56 pies
+CAPTURE 08-crew
+CAPTURE 09-plans
+CLIP kitchen 211 frames
+CAPTURE 10-lighthouse
+UPGRADE Light at 157 pies
+WON 157 player pies, 7 from Pip, 9 boosts, 14 picnics, 4 boats.
+CAPTURE 11-festival
+CAPTURE 12-free-play
+CAMPAIGN 2m 08s    58.9 fps    p95 17.5 ms    p99 32.5 ms / 7558 frames / 26 over 33ms, includes captures.
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+CAPTURE 13-resumed
+BUILD Gelato 1 at 187 pies
+CAPTURE 14-gelato
+BUILD Balloon 1 at 207 pies
+CAPTURE 15-post
+CAPTURE 16-air-mail
+CLIP flight 300 frames
+BUILD Prize 1 at 229 pies
+CAPTURE 17-prizes
+MEDAL Lunch in 686 ticks
+MEDAL Drinks in 398 ticks
+MEDAL Picnic in 858 ticks
+MEDAL Regatta in 1817 ticks
+BUILD Oven 2 at 319 pies
+BUILD Oven 3 at 319 pies
+BUILD Twin 2 at 319 pies
+BUILD Twin 3 at 319 pies
+BUILD Basil 2 at 319 pies
+BUILD Basil 3 at 319 pies
+BUILD Fizz 2 at 319 pies
+BUILD Ferris 1 at 393 pies
+CAPTURE 18-carnival
+CAPTURE 19-wheel
+CLIP carnival 301 frames
+BUILD Fizz 3 at 416 pies
+BUILD Tray 2 at 419 pies
+BUILD Tray 3 at 429 pies
+BUILD Wheels 2 at 432 pies
+BUILD Wheels 3 at 442 pies
+BUILD Porter 2 at 463 pies
+BUILD Porter 3 at 497 pies
+BUILD Gull 2 at 503 pies
+BUILD Gull 3 at 515 pies
+BUILD Picnic 2 at 515 pies
+BUILD Picnic 3 at 531 pies
+BUILD Boat 2 at 546 pies
+BUILD Boat 3 at 587 pies
+BUILD Band 2 at 595 pies
+BUILD Band 3 at 612 pies
+BUILD Light 2 at 668 pies
+BUILD Light 3 at 741 pies
+BUILD Gelato 2 at 765 pies
+BUILD Gelato 3 at 809 pies
+BUILD Balloon 2 at 821 pies
+BUILD Balloon 3 at 862 pies
+BUILD Prize 2 at 876 pies
+BUILD Prize 3 at 921 pies
+BUILD Ferris 2 at 982 pies
+BUILD Ferris 3 at 1046 pies
+MAXED 1046 pizzas, 45 boosts, 299 gelatos, 18 flights.
+BOARDWALK 6m 57s    59.0 fps    p95 17.5 ms    p99 32.5 ms / 24653 frames / 102 over 33ms, includes captures.
+CAPTURE 20-complete
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+CAPTURE 21-resumed
+PASS Library / 1
+PASS Passport / 0
+CAPTURE 22-finished-passport
+PASS Library / 1
+PASS Join / 0
+PASS Join / 0
+CLIP night 211 frames
+CAPTURE 23-night-shift
+PASS Pause / 0
+PASS Settings / 0
+CAPTURE 24-settings
+PASS Playing / 0
+CAPTURE 25-reduced-motion
+PASS Library / 1
+PASS Library / 1
+PASS Playing / 0
+PASS Completed pier from solo to pair and back with live music and reduced motion settings.
+PASS Library / 1
+TIMING opening  7415 frames  59.0 fps  7415 focused  p95 ms: interval 17.50  update 0.75  through end 2.75  gap 16.50  above 33ms 27 (inside 0, gap 7)
+TIMING lighthouse  10094 frames  59.0 fps  10094 focused  p95 ms: interval 17.50  update 0.75  through end 3.00  gap 16.50  above 33ms 50 (inside 0, gap 6)
+TIMING carnival  14560 frames  59.0 fps  14560 focused  p95 ms: interval 17.50  update 0.75  through end 3.50  gap 16.50  above 33ms 70 (inside 1, gap 4)
+TIMING paired  487 frames  46.7 fps  487 focused  p95 ms: interval 33.50  update 1.00  through end 3.50  gap 32.75  above 33ms 57 (inside 0, gap 6)
+PASS Pizza Pier boardwalk
+RESULT PASS errors 0
