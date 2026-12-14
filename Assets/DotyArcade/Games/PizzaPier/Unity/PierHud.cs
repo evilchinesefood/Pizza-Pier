@@ -221,26 +221,30 @@ namespace DotyArcade.Games.PizzaPier
             p.Triangle(aim.x+offset,aim.y+bob-9,64,51,Blue,180);
             p.Triangle(aim.x+offset,aim.y+bob-11,45,35,color,180);
         }
+        void DockLabel(Vector3 point, string label, float width, Color32 color)
+        {
+            var pt=ScreenPoint(point);
+            float left=pt.x-width/2;
+            Panel(left,pt.y-24,width,48,24,Blue,3);
+            Text(label,left+6,pt.y-24,width-12,45,S.ExpansionLevels>0 ? 26 : 28,color);
+        }
         void Stations()
         {
+            // With all four rails extended, adjacent docks project only about
+            // 150 HUD units apart. Keep their countdowns separate at full zoom.
+            bool compact=S.ExpansionLevels>0;
             Ticket(Stop.Oven,new Vector3(-6.23f-S.West,2.4f,.42f),S.Stock[0],S.Stock[0]<S.Shelves(0)?(float)S.OvenTime[0]/S.BakeTime(0):0);
             if (S.Has(Plan.Twin)) Ticket(Stop.Twin,new Vector3(-3.33f,1.96f,4.63f+S.North),S.Stock[1],S.Stock[1]<S.Shelves(1)?(float)S.OvenTime[1]/S.BakeTime(1):0);
             if (S.Orders[0].Ready) Ticket(Stop.Counter,new Vector3(7.84f+S.East,2.39f,.36f),S.Orders[0].Remaining,0);
             if (S.Orders[1].Ready) Ticket(Stop.Picnic,new Vector3(4.18f,1.592f,4.22f+S.North),S.Orders[1].Remaining,0);
             if (S.Orders[2].Ready) Ticket(Stop.Boat,new Vector3(1.75f,1.138f,-4.33f-S.South),S.Orders[2].Remaining,0);
-            if (S.Orders[3].Ready) Ticket(Stop.Balloon,new Vector3(-.54f,.795f,-3.717f-S.South),S.Orders[3].Remaining,0);
+            if (S.Orders[3].Ready)
+                Ticket(Stop.Balloon,new Vector3(compact ? -.96f : -.54f,.795f,-3.717f-S.South),S.Orders[3].Remaining,0);
             else if (S.Has(Plan.Balloon))
-            {
-                var next = ScreenPoint(new Vector3(-.961f,.715f,-3.864f-S.South));
-                Panel(next.x-96,next.y-24,192,48,24,Blue,3);
-                Text("Flight   "+MinSec(S.Orders[3].Cooldown)+"s",next.x-85,next.y-24,170,45,28,Cream);
-            }
+                DockLabel(new Vector3(compact ? -1.43f : -.961f,.715f,-3.864f-S.South),
+                          "Flight "+MinSec(S.Orders[3].Cooldown)+"s",compact ? 146 : 192,Cream);
             if (S.Has(Plan.Gelato) && (S.Lead.Scoops < S.Lead.Hand || game.Paired && S.Mate.Scoops < S.Mate.Hand))
-            {
-                var cart = ScreenPoint(new Vector3(5.01f,.574f,-4.698f-S.South));
-                Panel(cart.x-104,cart.y-25,208,49,24,Blue,3);
-                Text("Gelato  +"+S.ScoopValue,cart.x-96,cart.y-26,192,48,29,Partner);
-            }
+                DockLabel(new Vector3(5.01f,.574f,-4.698f-S.South),"Gelato +"+S.ScoopValue,compact ? 152 : 208,Partner);
             HarborTicket(Stop.Surf,new Vector3(0,2.17f,1.62f));
             HarborTicket(Stop.Sub,new Vector3(0,.895f,-1.62f));
             HarborTicket(Stop.Palms,new Vector3(-.41f,2.36f,.11f));
@@ -268,11 +272,8 @@ namespace DotyArcade.Games.PizzaPier
                 Text("Soda  +" + (7+S.Level(Plan.Fizz)*3),pt.x-81,pt.y-25,162,48,29,Mint);
             }
             if (S.Orders[2].Cooldown > 0)
-            {
-                var pt = ScreenPoint(new Vector3(1.75f,.51f,-3.998f-S.South));
-                Panel(pt.x-86,pt.y-24,172,48,24,Blue,3);
-                Text("Boat   "+MinSec(S.Orders[2].Cooldown)+"s",pt.x-75,pt.y-24,150,45,28,Cream);
-            }
+                DockLabel(new Vector3(1.75f,.51f,-3.998f-S.South),
+                          "Boat "+MinSec(S.Orders[2].Cooldown)+"s",compact ? 128 : 172,Cream);
         }
         void HarborTicket(Stop stop, Vector3 offset)
         {

@@ -322,6 +322,15 @@ namespace DotyArcade.Runtime
             if (Environment.GetEnvironmentVariable("PIZZA_PIER_RUN")=="gallery")
             {
                 var carnival=Pier.CaptureCheckpoint();
+                var transit=PierSave.Read(carnival);
+                transit.Orders[2].Remaining=transit.Orders[3].Remaining=0;
+                transit.Orders[2].Cooldown=300;
+                transit.Orders[3].Cooldown=600;
+                transit.Lead.Scoops=0;
+                Pier.Restore(PierSave.Write(transit));
+                yield return Frames(3);
+                yield return Shot("fixture-dock-labels");
+                Pier.Restore(carnival);
                 yield return Tap(SelectButton);
                 for (int tab=0;tab<PizzaPierGame.Tabs.Length;tab++)
                 {
