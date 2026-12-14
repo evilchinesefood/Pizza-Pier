@@ -1,6 +1,6 @@
 # Pizza Pier verification
 
-[How to play](../README.md) · [Watch 38 seconds of gameplay](../../../Artifacts/PizzaPier/Pizza-Pier.mp4) · [Game files](../../../Assets/DotyArcade/Games/PizzaPier/) · [Cover and sound sources](../Art.md)
+[How to play](../README.md) · [Game files](../../../Assets/DotyArcade/Games/PizzaPier/) · [Cover and sound sources](../Art.md)
 
 These results are for **Pizza Pier 1.1.0** on **Ayers Arcade 0.3.0**, Unity 6000.3.30f1. All users in the test captures were generated in disposable local storage. All gameplay on this page came from the controller walkthroughs. The synthetic layout gallery is excluded.
 
@@ -56,7 +56,7 @@ A [second full playthrough using the launch option](boardwalk-active.txt) reache
 
 ## Reproduce from the game checkout
 
-Use a dedicated checkout with its own Library, Logs, Builds and temporary profiles. The [Arcade guide](../../../docs/NEW-GAME-WINDOW.md) covers host integration and device restrictions.
+Use a dedicated checkout with its own Library, Logs, Builds and temporary profiles. Run the commands below from the assembled Arcade project. Its `docs/NEW-GAME-WINDOW.md` covers host integration and device restrictions.
 
 ```sh
 python3 Scripts/arcade.py generate
@@ -88,11 +88,11 @@ python3 Tests/PizzaPier/preview.py coop --timing --no-app-nap
 python3 Tests/PizzaPier/preview.py boardwalk --clips --timing --no-app-nap
 ```
 
-On this Mac, run `"Builds/PizzaPier-Preview/Play Pizza Pier.command" --check` to verify the separate handoff app with disposable players. The shortcut verifies the bundle identifier before launching it. That build includes the standard Arcade development checks only.
+On the original development Mac with the isolated handoff build installed, run `"Builds/PizzaPier-Preview/Play Pizza Pier.command" --check` to verify the separate handoff app with disposable players. The shortcut verifies the bundle identifier before launching it. That build includes the standard Arcade development checks only.
 
 The boardwalk run uses the normal player checks with a longer timeout. The optional clips capture only the game framebuffer, never the desktop or microphone. [The reel editor](../reel.py) takes a passed boardwalk clip folder, a passed co-op clip folder and a new MP4 path. It uses FFmpeg to cut recorded frames against their presentation times, hold the first upgrade menu for one extra bar of music, and mix Quayside with the original effects at the corresponding gameplay events. No staged layouts enter the reel.
 
-The [local export](../../../Artifacts/PizzaPier/Pizza-Pier.mp4) decoded fully. It has 1,152 frames at 1280 × 720 and 30 fps in H.264 with BT.709 color. The picture and the 24 kHz AAC audio both run 38.4 seconds. The decoded audio peaked at −3.1 dBFS. It is an edited preview of the passed runs, with a 2.4-second hold on the first purchase.
+The gameplay video stayed on the development Mac. The local export decoded fully. It has 1,152 frames at 1280 × 720 and 30 fps in H.264 with BT.709 color. The picture and the 24 kHz AAC audio both run 38.4 seconds. The decoded audio peaked at −3.1 dBFS. It is an edited preview of the passed runs, with a 2.4-second hold on the first purchase.
 
 ```sh
 python3 Scripts/arcade.py windows

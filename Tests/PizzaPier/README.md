@@ -2,13 +2,13 @@
 
 Run a seaside pizza shop solo or with a second chef. Start with one oven, hire a crew and earn enough tips to put on a carnival. Everything plays offline. All coins, power-ups and buildings come from play. There are no ads or in-app purchases.
 
-[Play Pizza Pier on Mac](../../Builds/PizzaPier-Preview/Play%20Pizza%20Pier.command) · [Mac app](../../Builds/PizzaPier-Preview/Ayers%20Arcade.app/) · [Watch the local gameplay reel](../../Artifacts/PizzaPier/Pizza-Pier.mp4) · [Screenshots and verification](Evidence/README.md) · [Game source](../../Assets/DotyArcade/Games/PizzaPier/)
+[Screenshots and verification](Evidence/README.md) · [Game source](../../Assets/DotyArcade/Games/PizzaPier/) · [Artwork and sound](Art.md)
 
 ![Pizza Pier cover](../../Assets/DotyArcade/Games/PizzaPier/Resources/PizzaPier/Cover.png)
 
 ## Your first order
 
-1. Double-click **Play Pizza Pier.command** in the [Mac preview folder](../../Builds/PizzaPier-Preview/). In Ayers Arcade, choose a profile, move right to **Pizza Pier** and choose **Play**. A named profile saves here. Guest is for a quick try.
+1. Open Ayers Arcade, choose a profile, select **Pizza Pier** and choose **Play**. A named profile saves here. Guest is for a quick try.
 2. Tap **A** to collect two pizzas. Tap **A** again to bring them across to Poppy. The first order earns 24 coins.
 3. Press **Y** and buy **Bigger tray** with **A**. Follow the dotted path back to the oven to pick up Hot wheels. The gold banner shows when the next suggested build is affordable.
 4. Steer off the path whenever you like. Stop at the soda fountain or gelato cart with a loaded tray for extra tips. Keep deliveries close together to build a streak.
@@ -78,9 +78,9 @@ Discover six visitors at the counter — Poppy, Bean, Coco, Bao, Rusty and Sunny
 - [Rules](../../Assets/DotyArcade/Games/PizzaPier/Core/) run deterministic 60 Hz steps. [Unity](../../Assets/DotyArcade/Games/PizzaPier/Unity/) owns the models, shaders, HUD, effects and score references. The Arcade owns devices, accounts, profile selection, sound playback, pause, storage and reminders.
 - [Art and sound provenance](Art.md) includes the original cover prompt, procedural models, [music source and reproduction instructions](Audio/README.md).
 - [Save schema](../../Assets/DotyArcade/Games/PizzaPier/Core/PierSave.cs) 2 uses a 412-byte PPR2 payload. It captures both chefs, active routes, trays, pass credit, visitors, oven cycles, levels, timers, drop state, random seed, race records, purchases and the current menu. It contains no profile or controller IDs. In solo, the helper's last state stays parked for a later shared game.
-- Restore checks length, header, checksum, bounds and relationships on a copy. The [six PPR1 fixtures](Fixtures/) come from the original solo implementation at `6fc962a`. [Migration checks](Legacy.cs) exercise a live dash, festival, race selection, active race, timeout and victory. Migration maps the old race menu over the new tab and supplies empty helper and boardwalk state. Loading produces no awards or default save. The host preserves the previous revision and refuses newer formats.
-- Integrate from `codex/pizza-pier` using the [module](../../Assets/DotyArcade/Games/PizzaPier/), its sibling `PizzaPier.meta` and [this test folder](./). Regenerate [Catalog.g.cs](../../Assets/DotyArcade/Core/Catalog/Catalog.g.cs), [ViewCatalog.g.cs](../../Assets/DotyArcade/Runtime/ViewCatalog.g.cs) and [EditorBuildSettings.asset](../../ProjectSettings/EditorBuildSettings.asset) together with the destination's live manifests. No shared SDK or runtime changes are required beyond the Arcade family update.
-- The local preview and reel links point to ignored outputs in this checkout. The preview's desktop bundle identifier is `com.dotyfamily.arcade.pizzapierpreview` and its company folder is `Ayers Family Pizza Pier Preview`. Its saves stay separate. Both the app and the shortcut open the Arcade player picker.
-- With the preview closed, the [Mac shortcut](Play%20Pizza%20Pier.command) starts it with `-NSAppSleepDisabled YES` for that launch only. The shortcut gave more consistent timing in our [Mac runs](Evidence/README.md#mac-timing). It leaves system preferences alone.
+- Restore checks length, header, checksum, bounds and relationships on a copy. The [six PPR1 fixtures](Fixtures/) come from the original solo implementation in Arcade commit `6fc962a`, preserved here as `4cb4f22`. [Migration checks](Legacy.cs) exercise a live dash, festival, race selection, active race, timeout and victory. Migration maps the old race menu over the new tab and supplies empty helper and boardwalk state. Loading produces no awards or default save. The host preserves the previous revision and refuses newer formats.
+- Bring the [module](../../Assets/DotyArcade/Games/PizzaPier/), its sibling [PizzaPier.meta](../../Assets/DotyArcade/Games/PizzaPier.meta) and [this test folder](./) into a dedicated Arcade checkout. Run `python3 Scripts/arcade.py generate` there to rebuild both catalogs and the scene list from the host’s current manifests.
+- The separately built Mac preview uses `com.dotyfamily.arcade.pizzapierpreview` and a separate company folder to keep its saves isolated. The app and gameplay reel stay local to the development Mac.
+- If you already have the preview app, close it first. The [Mac shortcut](Play%20Pizza%20Pier.command) starts it with `-NSAppSleepDisabled YES` for that launch only. The shortcut gave more consistent timing in our [Mac runs](Evidence/README.md#mac-timing). It leaves system preferences alone.
 
 See [verification and reproduction](Evidence/README.md) for the test commands, platform limits and screenshots.
