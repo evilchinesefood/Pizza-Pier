@@ -156,8 +156,8 @@ PASS SIMULATED isolated cache removed. Live account and hardware backup remain u
 PASS command-line containment and repeatability checks
 CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.
 PASS Synthetic legacy and current snapshots. Invalid fixtures rejected.
-PASS Five cards. Dad resumed Sunberry Isles at 2/5, paused with B, saved and returned, then resumed again.
-PASS Mom, Thea, Rhea and Guest isolated. Existing identities and revisions preserved.
+PASS Five cards. Player 1 resumed Sunberry Isles at 2/5, paused with B, saved and returned, then resumed again.
+PASS Three other profiles and Guest isolated. Existing identities and revisions preserved.
 PASS Each launch updated only the playing card’s activity. No Guest writes.
 Only disposable local copies were used for gameplay. No hardware or online backup tested.
 CSSM_ModuleLoad(): One or more parameters passed to a function were not valid.

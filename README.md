@@ -40,7 +40,7 @@ In co-op, Mochi has a separate tray. Player 2 can press **Y** to pass loaded piz
 
 ## Use the source
 
-This repository contains the **Pizza Pier game module** for Ayers Arcade. The separate Arcade Unity project supplies the SDK, menus, player profiles, controllers and storage. Executable builds and family saves stay outside this repository.
+This repository contains the **Pizza Pier game module** for Ayers Arcade. Playing or building the game requires the separate, private Ayers Arcade Unity project. It supplies the SDK, menus, player profiles, controllers and storage. You can explore the source, view the screenshots and verify the audio from this checkout alone.
 
 | Component | Location |
 | --- | --- |
@@ -75,7 +75,7 @@ python3 Scripts/arcade.py check
 dotnet run --project Tests/PizzaPier --configuration Release --disable-build-servers --property:UseSharedCompilation=false
 ```
 
-The clean assembly passed **115,374 checks**. New solo and paired games earned all 112 upgrades, completed every race and resumed after saving. Other checks cover the original 48-level campaign, all 24 orders for opening the patios, staff earnings, the 256 possible pier shapes, 12 original save fixtures and controller loss. For the full host suite, see the [two updates to shared tests](Tests/PizzaPier/Host-Integration.md).
+The clean assembly passed **115,374 checks**. New solo and paired games earned all 112 upgrades, completed every race and resumed after saving. Other checks cover the original 48 upgrades, all 24 orders for opening the patios, staff earnings, the 256 possible pier shapes, 12 original save fixtures and controller loss. For the full host suite, see the [two updates to shared tests](Tests/PizzaPier/Host-Integration.md).
 
 ### Build in Ayers Arcade
 

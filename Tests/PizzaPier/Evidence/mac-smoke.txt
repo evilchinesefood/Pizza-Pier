@@ -15,7 +15,7 @@ CAPTURE 03-friends
 PASS Players / 0
 PASS Profile / 6
 PASS Players / 2
-CAPTURE 03-thea
+CAPTURE 03-player
 PASS Library / 0
 CAPTURE 04-library
 PASS Details / 0
